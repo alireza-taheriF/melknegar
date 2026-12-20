@@ -69,6 +69,8 @@ route('/build/:id',async({params})=>{
   const {projects}=await api('GET','/api/projects');
   const p=projects.find(x=>x.id===params.id);
   if(!p) throw Error('پروژه پیدا نشد');
+  const market=await api("GET","/api/market");
+  p.history=[...p.prices,...market.rows.filter(q=>q.city===p.city)].sort((a,b)=>b.date.localeCompare(a.date));
   const save=async b=>{await post({...b,project:p.id});toast('ثبت شد');render()};
   const kind=select(option('out','هزینه'),option('in','دریافت'));
   const category=field('گروه هزینه یا منبع دریافت'),party=field('طرف حساب'),total=field('کل مبلغ به تومان','number'),
@@ -77,6 +79,7 @@ route('/build/:id',async({params})=>{
   const open=p.entries.filter(e=>e.check&&!e.cleared).sort((a,b)=>a.due.localeCompare(b.due));
   return layout({title:p.name,backTo:'/build',content:stack(
     sankey(p),
+    marketPanel(p,market,save),
     card(p.city+' • '+fa(p.area)+' متر مربع','هزینه کل '+cash(p.entries.reduce((s,e)=>s+(e.income?0:e.total),0))),
     card('چک‌های باز • '+fa(open.length),open.map(e=>stack(
       (e.due<=today()?'🔴 ':'')+calendar(e.due)+' • '+e.party+' • '+e.serial+' • '+(e.income?'دریافتی ':'پرداختی ')+cash(e.check),
@@ -125,4 +128,15 @@ function sankey(p){
   draw();
   const costs=p.entries.reduce((n,e)=>n+(e.income?0:e.total),0);
   return card('جریان پول • تومان',mode,box,'هزینه هر متر '+cash(Math.round(costs/p.area)));
+}
+
+function marketPanel(p,market,save){
+  const material=field('مصالح و مشخصات دقیق'),unit=field('واحد'),source=field('منبع یا فروشنده'),
+    price=field('تومان برای هر واحد','number'),date=field('تاریخ قیمت','date',today());
+  return card('بازار '+p.city,market.at?'آخرین دریافت '+time(market.at):'هنوز داده خودکار دریافت نشده',
+    h('details',null,h('summary',null,'ثبت استعلام'),
+      form('افزودن قیمت',[material,unit,price,source,date],()=>save({action:'quote',material:val(material),
+        unit:val(unit),price:num(price),date:val(date),source:val(source)}))),
+    h('details',null,h('summary',null,'تاریخچه قیمت‌ها • '+fa(p.history.length)),
+      p.history.slice(0,100).map(q=>h('p',null,calendar(q.date)+' • '+q.material+' / '+q.unit+' • '+cash(q.price)+' • '+q.source))));
 }

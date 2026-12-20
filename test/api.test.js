@@ -53,6 +53,9 @@ test('auth, ledger, capture, services, admin', async () => {
   assert.equal(led.status, 200);
   assert.ok(led.json.properties.length >= 8);
   assert.ok(led.json.summary.stale >= 1);
+  assert.equal((await a("GET","/api/market/sync")).status,403);
+  assert.deepEqual((await a("GET","/api/market")).json.rows,[]);
+  assert.ok((await a("POST","/api/projects",{action:"create",city:"کرج",name:"یک",area:500})).json.project);
   const propertyId = led.json.properties[0].id;
   const view = await a("POST","/api/visit",{propertyId});
   assert.ok(view.json.visitId);

@@ -23,3 +23,11 @@ test('Sankey conserves totals and separates commitments',()=>{
   data[1].cleared=1;
   assert.equal(flows(data,'cash').balance,-100);
 });
+import {quotes} from '../lib/build.js';
+test('daily import is idempotent and keeps suppliers distinct',()=>{
+  const q={city:'کرج',material:'بتن',unit:'متر مکعب',date:'2025-01-01',price:10,source:'الف'};
+  const rows=quotes([q],[{...q,price:20},{...q,source:'ب'}]);
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].price,20);
+  assert.throws(()=>quotes(rows,[{...q,price:-1}]));
+});
