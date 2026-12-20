@@ -35,6 +35,7 @@ route('/office',async()=>{
   files.onchange=refresh;
   refresh();
   return layout({title:'مدیریت آژانس',backTo:'/',content:stack(
+    await inboxPanel(),
     card('انتخاب و واگذاری فایل',files,controls),
     h('small',null,'آخرین ۲۰۰۰ مشاهده صفحه جزئیات در دفتر • کلیک تماس به معنی برقراری تماس نیست.'),report)});
 });
@@ -81,6 +82,7 @@ route('/build/:id',async({params})=>{
     sankey(p),
     marketPanel(p,market,save),
     needsPanel(p,save),
+    partners(p,save),
     card(p.city+' • '+fa(p.area)+' متر مربع','هزینه کل '+cash(p.entries.reduce((s,e)=>s+(e.income?0:e.total),0))),
     card('چک‌های باز • '+fa(open.length),open.map(e=>stack(
       (e.due<=today()?'🔴 ':'')+calendar(e.due)+' • '+e.party+' • '+e.serial+' • '+(e.income?'دریافتی ':'پرداختی ')+cash(e.check),
@@ -179,6 +181,7 @@ function needsPanel(p,save){
         'روند خطی '+fa(f.n)+' روز داده • برآورد '+fa(horizon)+' روز آینده '+cash(f.estimate)+' • خطای برازش '+cash(f.spread):
         'برای پیش‌بینی حداقل ۷ روز قیمت تازه و سابقه‌ای به طول افق پیش‌بینی لازم است.',
         advisor(p,n,history,left,f,horizon),
+        left?invite(p,n):null,
         h('details',null,h('summary',null,'اصلاح مقادیر با همان نام و واحد'),editor(n)));
     }));
 }
@@ -212,3 +215,58 @@ function advisor(p,n,history,left,f,horizon){
       diff.textContent=(saving<0?'هزینه بیشتر ':'صرفه‌جویی ')+cash(Math.abs(saving));
     }),diff):null);
 }
+
+async function inboxPanel(){
+  const data=await api('GET','/api/inbox');
+  return card('صندوق سازندگان','کد دریافت دفتر',h('code',null,data.code),data.items.map(({id,city,data:d})=>{
+    const review=async accept=>{
+      try{
+        const res=await api('POST','/api/inbox',{id,accept});
+        invalidate();
+        if(res.propertyId) go('/files/'+res.propertyId); else render();
+      }catch(e){errorToast(e)}
+    };
+    return card(d.title,city+' • '+d.neighborhood+' • '+fa(d.area)+' متر • '+cash(d.price),
+      d.ownerName+' • '+d.ownerPhone,button('پذیرش به عنوان فایل اختصاصی',()=>review(true)),
+      button('رد پیشنهاد',()=>review(false)));
+  }));
+}
+function partners(p,save){
+  const target=field('کد دفتر مقصد'),title=field('عنوان واحد'),phone=field('موبایل تماس','tel'),
+    area=field('متراژ','number'),price=field('قیمت کل به تومان','number'),neighborhood=field('محله'),
+    deal=select(option('sale','فروش'),option('presale','پیش‌فروش'));
+  return card('همکاری با دفتر و تأمین‌کننده',
+    h('details',null,h('summary',null,'معرفی آپارتمان به یک آژانس'),
+      form('ارسال به مدیر دفتر',[target,title,deal,area,price,neighborhood,phone],async()=>{
+        if(!confirm('نام شما، شهر و مشخصات این فرم به دفتر '+val(target)+' ارسال شود؟'))return;
+        await api('POST','/api/offer',{project:p.id,target:val(target),title:val(title),phone:val(phone),
+          deal:deal.value,area:num(area),price:num(price),neighborhood:val(neighborhood)});
+        toast('ارسال شد');
+      })),
+    (p.bids||[]).map(b=>{
+      const review=async accept=>{try{await save({action:'review',accept,token:b.token})}catch(e){errorToast(e)}};
+      return card('قیمت پیشنهادی تأییدنشده • '+b.source,b.material+' / '+b.unit+' • '+cash(b.price),
+        button('تأیید و ثبت در تاریخچه',()=>review(true)),button('رد',()=>review(false)));
+    }));
+}
+function invite(p,n){
+  const link=h('input',{class:'input',readonly:true,placeholder:'پیوند اختصاصی برای یک فروشنده'});
+  return stack(button('ساخت پیوند استعلام هفت‌روزه',async()=>{
+    try{
+      const r=await api('POST','/api/rfq',{project:p.id,material:n.material,unit:n.unit});
+      link.value=location.origin+'/#/bid/'+r.token;
+      link.select();
+    }catch(e){errorToast(e)}
+  }),link);
+}
+route('/bid/:token',async({params})=>{
+  const path='/api/bid/'+params.token;
+  const r=await api('GET',path);
+  const source=field('نام فروشنده و راه تماس'),price=field('قیمت واحد به تومان','number');
+  const box=card('استعلام خرید • '+r.city,r.material+' • '+fa(r.quantity)+' '+r.unit+' • '+calendar(r.deadline),
+    form('ارسال قیمت به سازنده',[source,price],async()=>{
+      await api('POST',path,{source:val(source),price:num(price)});
+      box.replaceChildren('پیشنهاد شما ثبت شد.');
+    }));
+  return box;
+},{public:true});
