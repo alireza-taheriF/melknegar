@@ -1,4 +1,4 @@
-import { h, icon, api, busy, errorToast, toast, wordmark } from '../core.js';
+import { versionBadge, h, icon, api, busy, errorToast, toast, wordmark } from '../core.js';
 import { route, go, state } from '../app.js';
 
 const homeFor = (u) => (u.mustChange ? '/password' : u.staff && !u.tenantId ? '/admin' : '/');
@@ -19,7 +19,7 @@ function authShell(formCard, below) {
       h('p', null, 'پروژه‌ها، فایل‌ها و تیم‌تان را یک‌جا مدیریت کنید.')),
     h('section', { class: 'auth-form' },
       h('div',{class:'pn-brand'}, h('span',{class:'towers','aria-hidden':'true'},h('i'),h('i'),h('i')), 'پلاک‌نگار'),
-      h('p',{class:'center muted small'},'دفتر هوشمند املاک و ساخت‌وساز'),
+      h('p',{class:'center muted small'},'دفتر هوشمند املاک و ساخت‌وساز ',versionBadge()),
       formCard,
       ...below));
 }

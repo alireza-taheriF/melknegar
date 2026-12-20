@@ -1,4 +1,4 @@
-import { h, icon, api, fa, toast, errorToast, sheet, busy, confirmDialog, copyText, initials } from '../core.js';
+import { versionBadge, h, icon, api, fa, toast, errorToast, sheet, busy, confirmDialog, copyText, initials } from '../core.js';
 import { route, layout, state, go, loadLedger, invalidate, render } from '../app.js';
 import { ROLE, STAFF } from '../labels.js';
 
@@ -63,7 +63,7 @@ route('/settings', async () => {
       } } }, h('div', { class: 'grow strong small' }, 'خروج از همه دستگاه‌ها'), icon('chevron'))),
 
     h('button', { class: 'btn danger block', on: { click: async () => { await api('POST', '/api/auth/logout').catch(() => {}); state.user = null; state.ledger = null; go('/login'); } } }, icon('logout'), 'خروج از حساب'),
-    h('div', { class: 'center tiny muted' }, 'پلاک‌نگار، نسخه ۱.۰'));
+    h('div', { class: 'center tiny muted' }, 'پلاک‌نگار ', versionBadge()));
   return layout({ title: 'تنظیمات', content, backTo: u.staff && !u.tenantId ? null : '/', active: '/settings' });
 });
 

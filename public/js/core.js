@@ -281,3 +281,7 @@ export function wordmark({class:cls='',style}={}) {
   return h('span',{class:['wordmark',cls],style},
     h('img',{src:'/icons/towers-64.png',alt:''}),'پلاک‌نگار');
 }
+
+export function versionBadge() {
+  return h('span', { class: 'version-badge', dir: 'ltr', title: 'نسخهٔ پلاک‌نگار' }, 'v1.1');
+}

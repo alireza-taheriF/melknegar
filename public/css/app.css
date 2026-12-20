@@ -597,3 +597,8 @@ button.card:hover { background: var(--surface-2); }
 .wordmark {display:inline-flex;align-items:center;gap:8px;font-size:21px;font-weight:900;white-space:nowrap}
 .wordmark.brand-mini {font-size:18px}
 .wordmark.brand-mini img {height:24px;width:24px}
+.version-badge {
+  display:inline-block; padding:2px 9px; border-radius:999px;
+  color:var(--tint); background:var(--tint-soft);
+  font:700 12px/1.5 system-ui,sans-serif; vertical-align:middle;
+}
