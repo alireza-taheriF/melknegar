@@ -198,3 +198,39 @@ test('bot: link, menu, capture, card actions, edit, search, lists', async () => 
   const r = await bots.handleUpdate('telegram', 'wrong', 'wrong', { update_id: upd++, message: { chat: { id: CHAT, type: 'private' }, text: '/files' } });
   assert.equal(r.status, 404);
 });
+
+test('private Telegram chief reviews requests, blocks, restores and resets with stale-button protection',async()=>{
+  const {mutateUsers}=await import('../lib/data.js');
+  const chiefChat=8880001;
+  const u={id:'u_pending',name:'نمونه',profile:'builder',pending:true,active:false,sv:1,username:'pending'};
+  await mutateUsers(d=>{d.users[u.id]=u});
+  calls.length=0;
+  await bots.notifyRegistration(u,{name:'پروژه'});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].body.chat_id,String(chiefChat));
+  const approve=buttons(calls[0].body)[0];
+  const click=async(data,chat=chiefChat,sender=chat)=>{
+    calls.length=0;
+    await bots.handleUpdate('telegram',await secret(),await secret(),{update_id:upd++,callback_query:{id:'q'+upd,data,
+      from:{id:sender},message:{message_id:90,chat:{id:chat,type:'private'}}}});
+  };
+  const user=async()=> (await loadUsers({maxAge:0})).users[u.id];
+  await click(approve,CHAT);
+  await click(approve,chiefChat,CHAT);
+  assert.equal((await user()).active,false);
+  await click(approve);
+  assert.equal((await user()).active,true);
+  await click(approve);
+  assert.equal((await user()).sv,2);
+  const list=await say('/users pending',{},chiefChat,{id:chiefChat});
+  await click(buttons(list.at(-1))[0]);
+  assert.equal((await user()).active,false);
+  await click('ac:enable:u_pending:3');
+  await click('ac:ask:u_pending:4');
+  await click(buttons(calls.find(c=>c.method==='sendMessage').body)[0]);
+  const x=await user();
+  assert.ok(x.mustChange && x.tempUntil>Date.now());
+  const pw=calls.find(c=>c.method==='sendMessage').body.text.split('\n')[1];
+  assert.ok(await (await import('../lib/crypto.js')).verifyPassword(pw,x.pass));
+  assert.equal(x.sv,5);
+});

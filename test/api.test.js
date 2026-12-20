@@ -112,14 +112,21 @@ test('auth, ledger, capture, services, admin', async () => {
 
   // self-signup: a brand-new agency sees nothing from any other agency
   const sg = client();
-  assert.equal((await sg('POST', '/api/auth/signup', { agency: 'املاک نو', name: 'رضا نوری', phone: '09157778899', username: 'noori', password: 'Noori-pass-1405', startedAt: Date.now() })).status, 400); // too fast
-  const su = await sg('POST', '/api/auth/signup', { agency: 'املاک نو', name: 'رضا نوری', phone: '09157778899', username: 'noori', city: 'مشهد', password: 'Noori-pass-1405', startedAt: Date.now() - 20000 });
+  assert.equal((await sg('POST', '/api/auth/signup', { profile:'agency',agency: 'املاک نو', name: 'رضا نوری', phone: '09157778899', username: 'noori', password: 'Noori-pass-1405', startedAt: Date.now() })).status, 400); // too fast
+  const su = await sg('POST', '/api/auth/signup', { profile:'agency',agency: 'املاک نو', name: 'رضا نوری', phone: '09157778899', username: 'noori', city: 'مشهد', password: 'Noori-pass-1405', startedAt: Date.now() - 20000 });
   assert.equal(su.status, 200, JSON.stringify(su.json));
-  assert.equal(su.json.user.role, 'owner');
-  assert.ok(su.json.user.tenantId);
-  assert.equal((await client()('POST', '/api/auth/signup', { agency: 'x', name: 'تکراری', phone: '09157778899', username: 'another', password: 'Another-pass-1', startedAt: Date.now() - 20000 })).status, 400); // phone taken
-  assert.equal((await client()('POST', '/api/auth/signup', { agency: 'y', name: 'تکراری دو', phone: '09157778800', username: 'Noori', password: 'Another-pass-1', startedAt: Date.now() - 20000 })).status, 400); // username taken (case-insensitive)
-  assert.equal((await client()('POST', '/api/auth/signup', { agency: 'z', name: 'بی نام', phone: '09157778801', username: 'ab', password: 'Another-pass-1', startedAt: Date.now() - 20000 })).status, 400); // bad username
+  assert.deepEqual(su.json,{pending:true});
+  assert.equal(su.headers.get('set-cookie'),null);
+  const credentials={identifier:'noori',password:'Noori-pass-1405'};
+  assert.equal((await sg('POST','/api/auth/login',credentials)).status,400);
+  const request=(await admin('GET','/api/admin/overview')).json.users.find(x=>x.username==='noori');
+  assert.equal(request.pending,true);
+  assert.equal((await d('PATCH','/api/admin/users/'+request.id,{active:true})).status,403);
+  assert.equal((await admin('PATCH','/api/admin/users/'+request.id,{active:true})).status,200);
+  assert.equal((await sg('POST','/api/auth/login',credentials)).status,200);
+  assert.equal((await client()('POST', '/api/auth/signup', { profile:'agency',agency: 'x', name: 'تکراری', phone: '09157778899', username: 'another', password: 'Another-pass-1', startedAt: Date.now() - 20000 })).status, 400); // phone taken
+  assert.equal((await client()('POST', '/api/auth/signup', { profile:'agency',agency: 'y', name: 'تکراری دو', phone: '09157778800', username: 'Noori', password: 'Another-pass-1', startedAt: Date.now() - 20000 })).status, 400); // username taken (case-insensitive)
+  assert.equal((await client()('POST', '/api/auth/signup', { profile:'agency',agency: 'z', name: 'بی نام', phone: '09157778801', username: 'ab', password: 'Another-pass-1', startedAt: Date.now() - 20000 })).status, 400); // bad username
   const byName = client();
   assert.equal((await byName('POST', '/api/auth/login', { identifier: 'noori', password: 'Noori-pass-1405' })).status, 200); // logs in with the chosen username
   assert.equal((await byName('GET', '/api/ledger')).json.properties.length, 0);
@@ -127,9 +134,9 @@ test('auth, ledger, capture, services, admin', async () => {
   assert.equal(sl.status, 200);
   assert.equal(sl.json.properties.length, 0);
   assert.equal(sl.json.clients.length, 0);
-  assert.deepEqual((await sg('GET','/api/projects')).json.projects,[]);
+  assert.equal((await sg('GET','/api/projects')).status,403);
   const project=(await d('GET','/api/projects')).json.projects[0].id;
-  const offer={project,target:su.json.user.tenantId,area:90,price:2000000000,title:'واحد یک',phone:'09151234567'};
+  const offer={project,target:request.tenantId,area:90,price:2000000000,title:'واحد یک',phone:'09151234567'};
   assert.equal((await d('POST','/api/offer',offer)).status,200);
   const item=(await sg('GET','/api/inbox')).json.items[0];
   assert.ok(!item.project);
@@ -177,6 +184,9 @@ test('auth, ledger, capture, services, admin', async () => {
   // team member
   const tm = await b('POST', '/api/team', { name: 'مشاور یک', username: 'agent.one' });
   assert.equal(tm.status, 200, JSON.stringify(tm.json));
+  assert.ok(tm.json.user.pending);
+  assert.equal((await b('PATCH','/api/team/'+tm.json.user.id,{active:true})).status,403);
+  assert.equal((await admin('PATCH','/api/admin/users/'+tm.json.user.id,{active:true})).status,200);
   const member=client();
   assert.equal((await member('POST','/api/auth/login',{identifier:'agent.one',password:tm.json.tempPassword})).status,200);
   assert.equal((await member('POST','/api/auth/password',{next:'Advisor-strong-1405'})).status,200);
@@ -198,6 +208,13 @@ test('auth, ledger, capture, services, admin', async () => {
   assert.equal((await member('POST','/api/visit',call)).status,404);
   assert.ok(!(await member('GET','/api/ledger')).json.properties.some(x=>x.id===listing.id));
 
+  assert.equal((await admin('PATCH','/api/admin/users/'+tm.json.user.id,{active:false})).status,200);
+  assert.equal((await member('GET','/api/ledger')).status,401);
+  assert.equal((await b('PATCH','/api/team/'+tm.json.user.id,{active:true})).status,403);
+  assert.equal((await d('POST','/api/admin/workspace')).status,403);
+  assert.equal((await admin('POST','/api/admin/workspace')).status,200);
+  for(const path of ['/api/ledger','/api/visits','/api/projects','/api/admin/overview'])
+    assert.equal((await admin('GET',path)).status,200,path);
   // data at rest is encrypted
   const files = fs.readdirSync(dir);
   for (const f of files) {
@@ -207,4 +224,25 @@ test('auth, ledger, capture, services, admin', async () => {
   // logout
   await a('POST', '/api/auth/logout');
   assert.equal((await a('GET', '/api/auth/me')).status, 401);
+});
+
+test('public roles are isolated and cannot self-grant staff privileges',async()=>{
+  const chief=client();
+  assert.equal((await chief('POST','/api/auth/login',{identifier:'ali',password:'Sup3r-secret-pw'})).status,200);
+  for(const [i,profile] of ['superadmin','builder','consultant'].entries()){
+    const c=client(),username='applicant'+i,password='Test-strong-1405';
+    const result=await c('POST','/api/auth/signup',{name:'کاربر آزمایش',profile,username,password,phone:'0915000012'+i,staff:'superadmin',role:'owner',startedAt:Date.now()-10000},{'x-forwarded-for':'192.0.2.2'});
+    if(i===0){assert.equal(result.status,400); continue}
+    assert.deepEqual(result.json,{pending:true});
+    const u=(await chief('GET','/api/admin/overview')).json.users.find(x=>x.username===username);
+    assert.ok(!u.staff && u.pending);
+    const path='/api/admin/users/'+u.id;
+    assert.equal((await chief('PATCH',path,{active:false})).status,200);
+    assert.equal((await c('POST','/api/auth/login',{identifier:username,password})).status,400);
+    assert.equal((await chief('PATCH',path,{active:true})).status,200);
+    assert.equal((await c('POST','/api/auth/login',{identifier:username,password})).status,200);
+    assert.equal((await c('GET','/api/admin/overview')).status,403);
+    assert.equal((await c('GET','/api/visits')).status,403);
+    assert.equal((await c('GET','/api/projects')).status,profile==='builder'?200:403);
+  }
 });

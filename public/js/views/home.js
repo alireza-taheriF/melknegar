@@ -105,8 +105,8 @@ route('/', async () => {
           h('div', { class: 'grow' }, h('div', { class: 'small strong' }, a.text), h('div', { class: 'tiny muted' }, [a.byName, ago(a.at)].filter(Boolean).join('، '))))))
       : h('div', { class: 'card empty' }, icon('inbox'), h('h3', null, 'هنوز فعالیتی ثبت نشده'), h('p', { class: 'small' }, 'اولین فایل را با دکمه + ثبت کنید.')),
   );
-  if(state.user.role==="owner") content.prepend(h("button",{class:"btn primary",on:{click:()=>go("/office")}},"مدیریت آژانس"));
-  if(state.user.role==="owner") content.prepend(h("button",{class:"btn",on:{click:()=>go("/build")}},"دفتر سازنده"));
+  if(state.user.role==="owner"&&state.user.profile!=="builder") content.prepend(h("button",{class:"btn primary",on:{click:()=>go("/office")}},"مدیریت آژانس"));
+  if(state.user.role==="owner"&&state.user.profile!=="agency") content.prepend(h("button",{class:"btn",on:{click:()=>go("/build")}},"دفتر سازنده"));
   return layout({ title: 'پلاک‌نگار', content, brand: true });
 });
 

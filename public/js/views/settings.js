@@ -33,7 +33,7 @@ route('/settings', async () => {
   const content = h('div', { class: 'stack' },
     h('div', { class: 'card owner-card' },
       h('div', { class: 'avatar' }, initials(u.name)),
-      h('div', { class: 'grow' }, h('div', { class: 'strong' }, u.name), h('div', { class: 'small muted' }, [u.staff ? STAFF[u.staff] : ROLE[u.role], u.tenantName].filter(Boolean).join('، ')), h('div', { class: 'tiny muted ltr', style: { textAlign: 'right' } }, fa(u.phone || u.username)))),
+      h('div', { class: 'grow' }, h('div', { class: 'strong' }, u.name), h('div', { class: 'small muted' }, [u.staff ? STAFF[u.staff] : ({builder:'سازنده',consultant:'مشاور مستقل',agency:'مدیر آژانس'}[u.profile]||ROLE[u.role]), u.tenantName].filter(Boolean).join('، ')), h('div', { class: 'tiny muted ltr', style: { textAlign: 'right' } }, fa(u.phone || u.username)))),
 
     h('div', { class: 'section' }, h('h2', null, 'ظاهر')),
     themePicker(),
@@ -50,7 +50,7 @@ route('/settings', async () => {
           : h('div', { class: 'small text-2' }, 'اندروید (کروم): منوی سه‌نقطه ← «افزودن به صفحه اصلی» یا «نصب برنامه».', h('br'), 'آیفون (سافاری): دکمه اشتراک‌گذاری ← ', h('span', { class: 'ltr' }, 'Add to Home Screen'))),
     ] : null,
 
-    L && (u.role === 'owner' || u.staff) ? teamSection(L) : null,
+    L && u.profile!=='builder' && (u.role === 'owner' || u.staff) ? teamSection(L) : null,
 
     h('div', { class: 'section' }, h('h2', null, 'امنیت حساب')),
     h('div', { class: 'list' },
@@ -107,7 +107,7 @@ function teamSection(L) {
     try {
       const r = await api('POST', '/api/team', { name: name.value, phone: phone.value });
       invalidate();
-      secretSheet('مشاور اضافه شد', r.login, r.tempPassword);
+      secretSheet(r.user.pending?'در انتظار تأیید مدیرکل':'مشاور اضافه شد', r.login, r.tempPassword);
       render();
     } catch (e) { errorToast(e); busy(add, false); }
   });
@@ -119,15 +119,15 @@ function teamSection(L) {
     h('div', { class: 'section' }, h('h2', null, `تیم دفتر (${fa(L.team.length)})`)),
     h('div', { class: 'list' }, L.team.map((m) => h('div', { class: 'row', style: { padding: '12px 14px' } },
       h('div', { class: 'avatar sm' }, initials(m.name)),
-      h('div', { class: 'grow' }, h('div', { class: 'small strong' }, m.name), h('div', { class: 'tiny muted' }, ROLE[m.role] + (m.active ? '' : '، غیرفعال'))),
-      m.id !== state.user.id ? h('button', { class: 'btn sm ghost', on: { click: async (e) => {
+      h('div', { class: 'grow' }, h('div', { class: 'small strong' }, m.name), h('div', { class: 'tiny muted' }, ROLE[m.role] + (m.pending?'، در انتظار تأیید مدیرکل':m.active ? '' : '، غیرفعال'))),
+      !m.pending && !m.restricted && m.id !== state.user.id ? h('button', { class: 'btn sm ghost', on: { click: async (e) => {
         const b = e.currentTarget;
         if (!(await confirmDialog('رمز جدید', `برای ${m.name} رمز موقت جدید ساخته شود؟ نشست‌های فعلی او بسته می‌شود.`))) return;
         busy(b, true);
-        try { const r = await api('POST', `/api/team/${m.id}/reset`); secretSheet('رمز موقت جدید', r.login, r.tempPassword); } catch (ex) { errorToast(ex); }
+        try { const r = await api('POST', `/api/team/${m.id}/reset`); secretSheet('رمز موقت • اعتبار ۱۵ دقیقه', r.login, r.tempPassword); } catch (ex) { errorToast(ex); }
         busy(b, false);
       } } }, icon('key')) : null,
-      m.id !== state.user.id ? h('button', { class: 'btn sm ghost', on: { click: async () => {
+      !m.pending && !m.restricted && m.id !== state.user.id ? h('button', { class: 'btn sm ghost', on: { click: async () => {
         try { await api('PATCH', '/api/team/' + m.id, { active: !m.active }); invalidate(); toast(m.active ? 'غیرفعال شد' : 'فعال شد'); render(); } catch (e) { errorToast(e); }
       } } }, m.active ? 'غیرفعال' : 'فعال') : null))),
     h('div', { class: 'card pad stack' }, h('div', { class: 'strong small' }, 'افزودن مشاور جدید'), h('div', { class: 'grid2' }, name, phone), h('div', null, add)),

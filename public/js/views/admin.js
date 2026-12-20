@@ -24,7 +24,21 @@ route('/admin', async () => {
   };
   drawTabs();
   draw();
-  return layout({ title: 'پنل مدیریت پلاک‌نگار', content: h('div', null, tabs, body), active: '/admin', backTo: isPlatformOnly() ? null : '/' });
+  return layout({ title: 'پنل مدیریت پلاک‌نگار', content: h('div', null,
+    state.user.staff==='superadmin'?h('section',{class:'card pad stack'},
+      h('strong',null,'مدیرکل • '+fa(d.users.filter(x=>x.pending).length)+' درخواست در انتظار'),
+      h('button',{class:'btn primary',on:{click:async()=>{
+        try{
+          if(!state.user.tenantId){
+            await api('POST','/api/admin/workspace');
+            state.user=(await api('GET','/api/auth/me')).user;
+            state.ledger=null;
+          }
+          go('/');
+        }catch(e){errorToast(e)}
+      }}},'ورود به دفتر شخصی، آژانس و ساخت‌وساز'),
+      h('button',{class:'btn',on:{click:()=>go('/settings')}},state.user.telegram?'تلگرام متصل است • دستور /users':'اتصال حساب مدیرکل به تلگرام'),
+      h('p',{class:'small muted'},'برای دریافت درخواست‌ها ابتدا ربات تلگرام را در بخش ربات‌ها تنظیم و سپس حساب خود را به آن متصل کنید.')):null,tabs, body), active: '/admin', backTo: isPlatformOnly() ? null : '/' });
 }, { staff: true });
 
 function ordersTab(d, cat, tenantName) {
@@ -143,18 +157,20 @@ function usersTab(d, tenantName) {
   return h('div', { class: 'stack' }, form,
     h('div', { class: 'card table-wrap' }, h('table', { class: 'table' },
       h('thead', null, h('tr', null, ...['نام', 'ورود', 'نقش', 'دفتر', 'آخرین ورود', ''].map((x) => h('th', null, x)))),
-      h('tbody', null, d.users.map((u) => h('tr', null,
-        h('td', { class: 'strong' }, u.name, u.active ? null : h('span', { class: 'badge b-canceled', style: { marginInlineStart: '6px' } }, 'غیرفعال')),
+      h('tbody', null, d.users.slice().sort((a,b)=>Number(b.pending)-Number(a.pending)).map((u) => h('tr', null,
+        h('td', { class: 'strong' }, u.name, u.active ? null : h('span', { class: 'badge b-canceled', style: { marginInlineStart: '6px' } }, u.pending?'در انتظار تأیید':'غیرفعال')),
         h('td', { class: 'ltr num small' }, fa(u.username || u.phone)),
-        h('td', { class: 'small' }, u.staff ? STAFF[u.staff] : ROLE[u.role]),
+        h('td', { class: 'small' }, u.staff ? STAFF[u.staff] : ({agency:'مدیر آژانس',consultant:'مشاور مستقل',builder:'سازنده'}[u.profile]||ROLE[u.role])),
         h('td', { class: 'small' }, tenantName[u.tenantId] || '—'),
         h('td', { class: 'small muted' }, u.lastLoginAt ? ago(u.lastLoginAt) : 'هرگز'),
-        h('td', null, u.id === state.user.id || (u.staff === 'superadmin' && !isSuper) ? null : h('div', { class: 'row', style: { gap: '6px' } },
-          h('button', { class: 'btn sm ghost', title: 'رمز موقت جدید', on: { click: async () => {
+        h('td', null, !isSuper || u.staff === 'superadmin' || u.id===state.user.id ? null : h('div', { class: 'row', style: { gap: '6px' } },
+          u.pending?h('button',{class:'btn sm ghost',on:{click:async()=>{
+            try{await api('PATCH','/api/admin/users/'+u.id,{active:false});render()}catch(e){errorToast(e)}
+          }}},'رد'):!u.active?null:h('button', { class: 'btn sm ghost', title: 'رمز موقت جدید', on: { click: async () => {
             if (!(await confirmDialog('رمز موقت جدید', `برای ${u.name} رمز جدید ساخته شود؟`))) return;
-            try { const r = await api('POST', `/api/admin/users/${u.id}/reset`); secretSheet('رمز موقت جدید', r.login, r.tempPassword); } catch (e) { errorToast(e); }
+            try { const r = await api('POST', `/api/admin/users/${u.id}/reset`); secretSheet('رمز موقت • اعتبار ۱۵ دقیقه', r.login, r.tempPassword); } catch (e) { errorToast(e); }
           } } }, icon('key')),
-          h('button', { class: 'btn sm ghost', on: { click: async () => { try { await api('PATCH', '/api/admin/users/' + u.id, { active: !u.active }); render(); } catch (e) { errorToast(e); } } } }, u.active ? 'غیرفعال' : 'فعال')))))))));
+          h('button', { class: 'btn sm ghost', on: { click: async () => { try { await api('PATCH', '/api/admin/users/' + u.id, { active: !u.active }); render(); } catch (e) { errorToast(e); } } } }, u.pending?'تأیید':u.active ? 'غیرفعال' : 'فعال')))))))));
 }
 
 function botsTab(d) {

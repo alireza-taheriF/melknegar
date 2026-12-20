@@ -59,7 +59,7 @@ route('/login', () => {
   btn);
 
   return authShell(h('div', { class: 'card pad' }, form), [
-    h('div', { class: 'auth-switch' }, 'مشاور یا سازنده هستید؟', h('button', { on: { click: () => go('/signup') } }, 'ثبت‌نام رایگان')),
+    h('div', { class: 'auth-switch' }, 'حساب ندارید؟', h('button', { on: { click: () => go('/signup') } }, 'ثبت‌نام رایگان')),
     h('div',{class:'divider'},'دمو بدون ثبت‌نام'),
     h('div',{class:'trial-buttons'},
       h('a',{href:'#/demo/office'},icon('users'),'مدیریت آژانس'),
@@ -76,6 +76,12 @@ route('/signup', () => {
     return h('div');
   }
   const startedAt = Date.now();
+  const profile=h('select',{class:'input',required:true,name:'profile'},
+    h('option',{value:''},'نقش خود را انتخاب کنید'),
+    h('option',{value:'consultant'},'مشاور مستقل'),
+    h('option',{value:'agency'},'مدیر آژانس'),
+    h('option',{value:'builder'},'سازنده'));
+
   const f = {
     agency: h('input', { class: 'input', name: 'organization', autocomplete: 'organization', placeholder: 'مثلاً املاک آرین', required: true, maxlength: 80 }),
     name: h('input', { class: 'input', name: 'name', autocomplete: 'name', placeholder: 'نام و نام خانوادگی مدیر', required: true, maxlength: 80 }),
@@ -85,7 +91,15 @@ route('/signup', () => {
     password: h('input', { class: 'input', name: 'new-password', type: 'password', autocomplete: 'new-password', minlength: 8, required: true, dir: 'ltr', placeholder: 'حداقل ۸ کاراکتر' }),
     website: h('input', { name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', style: { position: 'absolute', opacity: '0', height: '1px', width: '1px', pointerEvents: 'none', clipPath: 'inset(50%)' } }),
   };
-  const btn = h('button', { class: 'btn primary lg block', type: 'submit' }, 'ساخت حساب مدیر');
+  const org=h('div',{class:'field'},h('label',null,'نام دفتر یا شرکت سازنده'),f.agency);
+  const fields=h('div',{class:'stack',hidden:true});
+  profile.onchange=()=>{
+    fields.hidden=!profile.value;
+    org.hidden=profile.value==='consultant';
+    f.agency.disabled=org.hidden;
+    f.agency.required=!org.hidden;
+  };
+  const btn = h('button', { class: 'btn primary lg block', type: 'submit' }, 'ارسال درخواست عضویت');
   const err = h('div', { class: 'alert danger', hidden: true });
   const form = h('form', {
     class: 'stack',
@@ -96,11 +110,12 @@ route('/signup', () => {
         busy(btn, true, 'در حال ساخت حساب...');
         try {
           await api('POST', '/api/auth/signup', {
-            agency: f.agency.value, name: f.name.value, phone: f.phone.value, username: f.username.value.trim(), city: f.city.value,
+            profile:profile.value,agency: f.agency.disabled?'':f.agency.value, name: f.name.value, phone: f.phone.value, username: f.username.value.trim(), city: f.city.value,
             password: f.password.value, website: f.website.value, startedAt,
           });
-          toast('حساب شما ساخته شد');
-          await afterAuth();
+          form.replaceChildren(h('strong',null,'درخواست ثبت شد'),
+            h('p',null,'پس از تأیید مدیرکل با همین نام کاربری و رمز وارد شوید.'),
+            h('button',{type:'button',class:'btn primary',on:{click:()=>go('/login')}},'بازگشت به ورود'));
         } catch (ex) {
           err.textContent = ex.message;
           err.hidden = false;
@@ -109,8 +124,9 @@ route('/signup', () => {
       },
     },
   },
-  h('div', { class: 'field' }, h('label', null, 'نام دفتر یا شرکت سازنده'), f.agency),
-  h('div', { class: 'field' }, h('label', null, 'نام مدیر'), f.name),
+  h('label',{class:'field'},'نقش شما',profile),fields);
+  fields.append(org,
+  h('div', { class: 'field' }, h('label', null, 'نام و نام خانوادگی'), f.name),
   h('div', { class: 'grid2' },
     h('div', { class: 'field' }, h('label', null, 'موبایل'), f.phone),
     h('div', { class: 'field' }, h('label', null, 'شهر'), f.city)),
@@ -119,9 +135,9 @@ route('/signup', () => {
   f.website,
   err,
   btn,
-  h('p', { class: 'tiny muted center', style: { margin: '0' } }, 'دفتر سازنده و اطلاعات مالی برای مدیران همین مجموعه قابل مشاهده است.'));
+  h('p', { class: 'tiny muted center', style: { margin: '0' } }, 'فعال‌سازی حساب به تأیید مدیرکل نیاز دارد.'));
 
-  return authShell(h('div', { class: 'card pad' }, h('h1', { style: { margin: '0 0 14px', fontSize: '18px', textAlign: 'start' } }, 'ثبت‌نام دفتر یا شرکت سازنده'), form), [
+  return authShell(h('div', { class: 'card pad' }, h('h1', { style: { margin: '0 0 14px', fontSize: '18px', textAlign: 'start' } }, 'عضویت در پلاک‌نگار'), form), [
     h('div', { class: 'auth-switch' }, 'قبلاً ثبت‌نام کرده‌اید؟', h('button', { on: { click: () => go('/login') } }, 'ورود')),
   ]);
 }, { public: true });
