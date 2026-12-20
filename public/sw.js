@@ -1,9 +1,9 @@
 // Service worker: caches the app shell only. API responses (private data) are never cached.
 // Static files: served instantly from cache, refreshed in the background
 // (stale-while-revalidate). Pages: network first with a short timeout.
-const VERSION = 'pn-v14';
+const VERSION = 'pn-v15';
 const SHELL = ['/', '/index.html', '/css/app.css', '/js/theme.js', '/js/app.js', '/js/core.js', '/js/labels.js',
-  '/js/flow.js','/js/views/work.js','/js/views/auth.js', '/js/views/home.js', '/js/views/properties.js', '/js/views/clients.js', '/js/views/capture.js',
+  '/js/demo.js','/img/skyline.svg','/js/flow.js','/js/views/work.js','/js/views/auth.js', '/js/views/home.js', '/js/views/properties.js', '/js/views/clients.js', '/js/views/capture.js',
   '/js/views/services.js', '/js/views/settings.js', '/js/views/admin.js', '/js/views/public.js',
   '/fonts/Vazirmatn.woff2', '/img/mark.png', '/img/mark-light.png', '/img/wordmark.png', '/img/wordmark-light.png', '/icons/icon-192.png', '/manifest.webmanifest'];
 

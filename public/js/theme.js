@@ -12,7 +12,7 @@
     var root = document.documentElement;
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');
+    if (meta) meta.setAttribute('content', dark ? '#151229' : '#f6f4ff');
   }
   apply();
   if (mq && mq.addEventListener) mq.addEventListener('change', apply);

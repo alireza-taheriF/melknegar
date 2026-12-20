@@ -539,3 +539,58 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 button.card, button.list, button.prow, button.match { border: 0; font: inherit; color: inherit; text-align: start; display: block; width: 100%; cursor: pointer; }
 button.card.service-card, button.prow, button.match { display: flex; }
 button.card:hover { background: var(--surface-2); }
+
+/* Skyline palette */
+:root[data-theme='light'], :root:not([data-theme]) {
+ --bg:#f6f4ff; --text:#251c43; --text-2:#483e62; --muted:#6b6081;
+ --brand:#402583; --tint:#6536cc; --tint-hover:#5323b8; --tint-soft:#eee7ff;
+ --surface-2:#f8f6ff; --material:#fbfaffec; --line:#422c791f; --panel:#392477;
+ --shadow-1:0 3px 16px #4224780a; --skeleton-a:#ebe5fa; --skeleton-b:#f8f4ff;
+}
+:root[data-theme='dark'] {
+ --bg:#151229; --surface:#221d39; --surface-2:#2e2649; --elevated:#302849;
+ --tint:#c3abff; --tint-hover:#d8caff; --tint-soft:#403264; --on-tint:#221143;
+ --material:#201a36ed; --line:#c1aff331; --muted:#bcb2d5; --panel:#29204c;
+}
+.btn.primary,.tab-fab {background:linear-gradient(112deg,#5832c8,#8536bf);color:white}
+.btn.primary:hover {background:#5324ba;color:white}
+.sunset .auth-art {background:url('/img/skyline.svg') center bottom / 100% auto no-repeat,linear-gradient(160deg,#35206d,#8852c7 42%,#ff998c 83%);padding:clamp(34px,5vw,86px);justify-content:flex-start}
+.sunset .auth-art:before {display:none}
+.sunset .auth-art h2 {font-size:clamp(32px,3.8vw,60px);margin:0}
+.sunset .auth-art p {color:#fff;font-size:17px;margin:6px 0}
+.sunset .auth-form {max-width:458px;padding:26px 24px}
+.sunset .auth-form>p {margin:4px 0 20px}
+.sunset .card {padding:24px;border-radius:22px;box-shadow:0 10px 38px #37116e0b}
+.pn-brand {display:flex;align-items:center;justify-content:center;gap:12px;font-size:32px;font-weight:950;color:var(--brand)}
+.towers,.spinner {display:inline-flex;align-items:end;gap:4px;height:40px;direction:ltr}
+.towers i,.spinner:before,.spinner:after {width:11px;height:68%;background:#ff775f;border-radius:4px 4px 2px 2px;transform-origin:bottom}
+.towers i:nth-child(2){height:100%;background:#8251ea}
+.towers i:last-child{height:48%;background:#bd6adc}
+.spinner,.spinner.light{border:0;width:24px;height:19px;border-radius:0;gap:3px;animation:none}
+.spinner:before,.spinner:after{content:'';background:currentColor;width:6px}
+.boot .towers i,.spinner:before,.spinner:after{animation:rise 1.05s ease-in-out infinite alternate}
+.boot i:nth-child(2),.spinner:after {animation-delay:-.35s}
+.boot i:nth-child(3){animation-delay:-.7s}
+@keyframes rise {from{transform:scaleY(.28)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.boot .towers i,.spinner:before,.spinner:after{animation:none}}
+.trial-buttons,.trial nav,.trial header {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trial-buttons a,.trial nav a,.trial header a {text-decoration:none;font-weight:750;color:var(--tint)}
+.trial-buttons a {display:flex;align-items:center;justify-content:center;gap:7px;background:var(--tint-soft);border-radius:15px;min-height:54px;font-size:14px;flex:1}
+.trial-buttons a+a {background:#ffdfd3;color:#823d22}
+.trial-buttons a:hover {box-shadow:inset 0 0 0 2px currentColor}
+.trial-buttons svg {width:21px;height:21px}
+.bot-guide {margin:18px auto 0;text-align:center}
+.trial {max-width:740px;margin:auto;padding:24px 16px 70px}
+.trial header {font-size:18px;margin-bottom:16px}
+.trial nav {background:var(--tint-soft);border-radius:16px;padding:14px;font-size:14px;flex-wrap:wrap}
+.trial summary,.bot-guide summary {cursor:pointer}
+.trial h1 {font-size:24px}
+@media(min-width:960px) and (min-aspect-ratio: 8/5){.sunset .auth-art{background-size:100% 69%,cover}}
+@media(max-width:959px){
+ .sunset {display:block}
+ .sunset .auth-art {display:block;height:118px;padding:0;background-size:cover,cover;background-position:center 32%,center}
+ .sunset .auth-art>* {display:none}
+ .sunset .auth-form{padding:18px 18px 30px}
+ .sunset .card{padding:18px}
+ .sunset .auth-form>p {margin-bottom:14px}
+}

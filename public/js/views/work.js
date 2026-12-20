@@ -1,5 +1,9 @@
 import { h,api,fa,errorToast,toast } from '../core.js';
 import { route,layout,loadLedger,invalidate,render,go } from '../app.js';
+import {flows} from '../flow.js';
+import {forecast} from '../flow.js';
+import {purchasePlan} from '../flow.js';
+import { createDemo } from '../demo.js';
 
 const stack = (...items)=>h('div',{class:'stack'},...items);
 const card = (title,...items)=>h('section',{class:'card stack',style:{padding:'16px'}},h('strong',null,title),...items);
@@ -7,8 +11,11 @@ const button = (text,click)=>h('button',{class:'btn primary',on:{click}},text);
 const option = (value,label)=>h('option',{value},label);
 const select = (...options)=>h('select',{class:'input',style:{width:'100%',padding:'10px'}},...options);
 const time = at=>new Date(at).toLocaleString('fa-IR');
+
+function workspace({route,layout,api,go,demo=false}){
+  let selected='';
 route('/office',async()=>{
-  const L=await loadLedger(true);
+  const L=demo?await api('GET','/api/ledger'):await loadLedger(true);
   const {visits}=await api('GET','/api/visits');
   const files=select(option('','همه فایل‌ها'),...L.properties.map(p=>option(p.id,fa(p.no)+' • '+(p.neighborhood||''))));
   const staff=select(...L.team.filter(x=>x.active).map(x=>option(x.id,x.name)));
@@ -32,10 +39,11 @@ route('/office',async()=>{
           v.calls.map(c=>h('div',{class:'muted'},c.name+' • '+time(c.at)))))));
     }));
   }
-  files.onchange=refresh;
+  if(demo)files.value=selected;
+  files.onchange=()=>{selected=files.value;refresh()};
   refresh();
   return layout({title:'مدیریت آژانس',backTo:'/',content:stack(
-    await inboxPanel(),
+    demo?h('p',null,'یک فایل انتخاب کنید تا مسئول آن را تغییر دهید. برای دیدن تماس‌ها روی آمار هر مشاور بزنید.'):await inboxPanel(),
     card('انتخاب و واگذاری فایل',files,controls),
     h('small',null,'آخرین ۲۰۰۰ مشاهده صفحه جزئیات در دفتر • کلیک تماس به معنی برقراری تماس نیست.'),report)});
 });
@@ -82,7 +90,7 @@ route('/build/:id',async({params})=>{
     sankey(p),
     marketPanel(p,market,save),
     needsPanel(p,save),
-    partners(p,save),
+    !demo && partners(p,save),
     card(p.city+' • '+fa(p.area)+' متر مربع','هزینه کل '+cash(p.entries.reduce((s,e)=>s+(e.income?0:e.total),0))),
     card('چک‌های باز • '+fa(open.length),open.map(e=>stack(
       (e.due<=today()?'🔴 ':'')+calendar(e.due)+' • '+e.party+' • '+e.serial+' • '+(e.income?'دریافتی ':'پرداختی ')+cash(e.check),
@@ -95,7 +103,6 @@ route('/build/:id',async({params})=>{
       e.check?h('small',null,' • چک '+e.serial+(e.cleared?' وصول شده':' باز')):null))))});
 });
 
-import {flows} from '../flow.js';
 function sankey(p){
   const mode=select(option('cash','گردش نقدی'),option('due','چک‌های باز'),option('all','کل اسناد'));
   const box=stack();
@@ -144,7 +151,6 @@ function marketPanel(p,market,save){
       p.history.slice(0,100).map(q=>h('p',null,calendar(q.date)+' • '+q.material+' / '+q.unit+' • '+cash(q.price)+' • '+q.source))));
 }
 
-import {forecast} from '../flow.js';
 function needsPanel(p,save){
   const draft=stack();
   function editor(item={}){
@@ -165,11 +171,11 @@ function needsPanel(p,save){
   });
   const voice=window.SpeechRecognition||window.webkitSpeechRecognition;
   return card('برنامه مصالح','پیش‌نویس را با متره مهندس کنترل کنید. هر قلم را جدا تأیید کنید.',
-    voice?button('گفتار فارسی با سرویس مرورگر',()=>{
+    voice&&!demo?button('گفتار فارسی با سرویس مرورگر',()=>{
       const rec=new voice(); rec.lang='fa-IR';
       rec.onresult=e=>{text.value+=' '+e.results[0][0].transcript};
       rec.onerror=()=>toast('گفتار دریافت نشد','error');rec.start();
-    }):null,extract,draft,h('details',null,h('summary',null,'افزودن دستی'),editor()),
+    }):null,demo?null:extract,draft,h('details',null,h('summary',null,'افزودن دستی'),editor()),
     p.needs.map(n=>{
       const left=Math.max(0,n.quantity-n.bought);
       const history=p.history.filter(q=>q.material===n.material&&q.unit===n.unit);
@@ -181,12 +187,11 @@ function needsPanel(p,save){
         'روند خطی '+fa(f.n)+' روز داده • برآورد '+fa(horizon)+' روز آینده '+cash(f.estimate)+' • خطای برازش '+cash(f.spread):
         'برای پیش‌بینی حداقل ۷ روز قیمت تازه و سابقه‌ای به طول افق پیش‌بینی لازم است.',
         advisor(p,n,history,left,f,horizon),
-        left?invite(p,n):null,
+        left&&!demo?invite(p,n):null,
         h('details',null,h('summary',null,'اصلاح مقادیر با همان نام و واحد'),editor(n)));
     }));
 }
 
-import {purchasePlan} from '../flow.js';
 function advisor(p,n,history,left,f,horizon){
   if(!left && !history.length) return null;
   const holding=field('هزینه اضافه حمل، انبار و سرمایه برای هر واحد تا موعد • تومان','number',0);
@@ -259,6 +264,22 @@ function invite(p,n){
     }catch(e){errorToast(e)}
   }),link);
 }
+
+}
+workspace({route,layout,api,go});
+let tryIt;
+workspace({
+  demo:true, api:(...args)=>(tryIt ??= createDemo())(...args),
+  route:(path,view)=>route('/demo'+path,view,{public:true}),
+  go:path=>go('/demo'+path),
+  layout:({title,content,backTo})=>h('main',{class:'trial'},
+    h('header',null,h('strong',null,'پلاک‌نگار • دمو'),h('a',{href:'#/login'},'خروج از دمو')),
+    h('nav',null,h('a',{href:'#/demo/office'},'مدیریت آژانس'),h('a',{href:'#/demo/build/sample'},'ساخت‌وساز'),
+      h('a',{href:'#/demo/build'},'پروژه‌ها')),
+    h('p',{class:'muted small'},'داده‌ها فرضی‌اند. تغییرات فقط تا بازخوانی صفحه می‌مانند. اطلاعات واقعی وارد نکنید.'),
+    h('h1',null,title),content)
+});
+
 route('/bid/:token',async({params})=>{
   const path='/api/bid/'+params.token;
   const r=await api('GET',path);

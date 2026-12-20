@@ -13,24 +13,13 @@ async function afterAuth() {
 }
 
 function authShell(formCard, below) {
-  const point = (ic, t, d) => h('div', { class: 'point' }, icon(ic), h('div', null, h('div', { class: 'strong' }, t), h('div', { class: 'small muted' }, d)));
-  return h('div', { class: 'auth' },
+  return h('div', { class: 'auth sunset' },
     h('section', { class: 'auth-art' },
-      h('img', { src: '/img/wordmark-light.png', alt: 'پلاک‌نگار', style: { height: '40px', width: 'auto', position: 'relative' } }),
-      h('div', null,
-        h('h2', null, 'دفتر املاکی‌تان، این بار هوشمند.'),
-        h('p', null, 'فایل‌ها و مشتری‌ها یک‌جا، جستجو در یک ثانیه، ثبت با پیام صوتی و عکس از دفتر قدیمی.'),
-        h('div', { class: 'points' },
-          point('mic', 'ثبت با صدا و پیام در بله و تلگرام', 'فایل را بگویید؛ پلاک‌نگار خودش ثبتش می‌کند.'),
-          point('camera', 'دیجیتال‌کردن دفترهای قدیمی', 'از صفحه دفتر عکس بگیرید؛ همه فایل‌ها استخراج می‌شود.'),
-          point('target', 'تطبیق خودکار فایل و مشتری', 'برای هر خریدار، مناسب‌ترین فایل‌ها با درصد تطابق.'),
-          point('video', 'تیم محتوا و بازدید فنی', 'عکاس، ریلز و مهندس بازدید، با یک سفارش.'))),
-      h('div', { class: 'small muted', style: { position: 'relative' } }, '© پلاک‌نگار')),
+      h('h2', null, 'از ساخت تا فروش'),
+      h('p', null, 'پروژه‌ها، فایل‌ها و تیم‌تان را یک‌جا مدیریت کنید.')),
     h('section', { class: 'auth-form' },
-      h('img', { class: 'mark only-light', src: '/img/mark.png', alt: '' }),
-      h('img', { class: 'mark only-dark', src: '/img/mark-light.png', alt: '' }),
-      wordmark({ class: 'logo', style: { height: '40px', width: 'auto', margin: '0 auto' } }),
-      h('p', { class: 'center muted small', style: { margin: '8px 0 22px' } }, 'دفتر هوشمند املاک و ساخت‌وساز'),
+      h('div',{class:'pn-brand'}, h('span',{class:'towers','aria-hidden':'true'},h('i'),h('i'),h('i')), 'پلاک‌نگار'),
+      h('p',{class:'center muted small'},'دفتر هوشمند املاک و ساخت‌وساز'),
       formCard,
       ...below));
 }
@@ -71,7 +60,11 @@ route('/login', () => {
 
   return authShell(h('div', { class: 'card pad' }, form), [
     h('div', { class: 'auth-switch' }, 'مشاور یا سازنده هستید؟', h('button', { on: { click: () => go('/signup') } }, 'ثبت‌نام رایگان')),
-    h('div', { class: 'alert info', style: { marginTop: '14px' } }, icon('bot'), h('div', { class: 'small' }, 'اگر حسابتان به ربات بله یا تلگرام وصل است، در ربات بنویسید «ورود» تا لینک ورود بگیرید.')),
+    h('div',{class:'divider'},'دمو بدون ثبت‌نام'),
+    h('div',{class:'trial-buttons'},
+      h('a',{href:'#/demo/office'},icon('users'),'مدیریت آژانس'),
+      h('a',{href:'#/demo/build/sample'},icon('building'),'ساخت‌وساز')),
+    h('details',{class:'small muted bot-guide'},h('summary',null,'ورود با بله یا تلگرام'), 'در ربات متصل به حساب خود «ورود» را بفرستید تا لینک ورود بگیرید.'),
     h('div', { class: 'divider' }, 'خریدار ملک هستید؟'),
     h('button', { class: 'btn ghost block', on: { click: () => go('/inspect') } }, icon('shield'), 'درخواست بازدید فنی قبل از خرید'),
   ]);
