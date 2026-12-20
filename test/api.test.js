@@ -177,6 +177,26 @@ test('auth, ledger, capture, services, admin', async () => {
   // team member
   const tm = await b('POST', '/api/team', { name: 'مشاور یک', username: 'agent.one' });
   assert.equal(tm.status, 200, JSON.stringify(tm.json));
+  const member=client();
+  assert.equal((await member('POST','/api/auth/login',{identifier:'agent.one',password:tm.json.tempPassword})).status,200);
+  assert.equal((await member('POST','/api/auth/password',{next:'Advisor-strong-1405'})).status,200);
+  const listing=(await b('POST','/api/properties',{area:132,ownerPhone:'09154565678'})).json.property;
+  const buyer=(await b('POST','/api/clients',{name:'خریدار',phone:'09151231234'})).json.client;
+  const assignment={propertyId:listing.id,agentId:tm.json.user.id,exclusive:true};
+  assert.equal((await member('POST','/api/assign',assignment)).status,403);
+  assert.equal((await b('POST','/api/assign',assignment)).status,200);
+  for(const path of ['/api/visits','/api/projects','/api/inbox']) assert.equal((await member('GET',path)).status,403);
+  const visit=(await member('POST','/api/visit',{propertyId:listing.id})).json;
+  const call={propertyId:listing.id,call:true,visitId:visit.visitId,clientId:buyer.id};
+  assert.equal((await member('POST','/api/visit',call)).status,200);
+  assert.equal((await b('POST','/api/visit',call)).status,400);
+  const report=(await b('GET','/api/visits')).json.visits[0];
+  assert.equal(report.by,tm.json.user.id);
+  assert.equal(report.calls[0].clientId,buyer.id);
+  const ownerId=(await b('GET','/api/auth/me')).json.user.id;
+  assert.equal((await b('POST','/api/assign',{...assignment,agentId:ownerId})).status,200);
+  assert.equal((await member('POST','/api/visit',call)).status,404);
+  assert.ok(!(await member('GET','/api/ledger')).json.properties.some(x=>x.id===listing.id));
 
   // data at rest is encrypted
   const files = fs.readdirSync(dir);

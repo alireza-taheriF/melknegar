@@ -30,7 +30,7 @@ function authShell(formCard, below) {
       h('img', { class: 'mark only-light', src: '/img/mark.png', alt: '' }),
       h('img', { class: 'mark only-dark', src: '/img/mark-light.png', alt: '' }),
       wordmark({ class: 'logo', style: { height: '40px', width: 'auto', margin: '0 auto' } }),
-      h('p', { class: 'center muted small', style: { margin: '8px 0 22px' } }, 'دفتر هوشمند املاکی'),
+      h('p', { class: 'center muted small', style: { margin: '8px 0 22px' } }, 'دفتر هوشمند املاک و ساخت‌وساز'),
       formCard,
       ...below));
 }
@@ -70,7 +70,7 @@ route('/login', () => {
   btn);
 
   return authShell(h('div', { class: 'card pad' }, form), [
-    h('div', { class: 'auth-switch' }, 'املاکی هستید و حساب ندارید؟', h('button', { on: { click: () => go('/signup') } }, 'ثبت‌نام رایگان')),
+    h('div', { class: 'auth-switch' }, 'مشاور یا سازنده هستید؟', h('button', { on: { click: () => go('/signup') } }, 'ثبت‌نام رایگان')),
     h('div', { class: 'alert info', style: { marginTop: '14px' } }, icon('bot'), h('div', { class: 'small' }, 'اگر حسابتان به ربات بله یا تلگرام وصل است، در ربات بنویسید «ورود» تا لینک ورود بگیرید.')),
     h('div', { class: 'divider' }, 'خریدار ملک هستید؟'),
     h('button', { class: 'btn ghost block', on: { click: () => go('/inspect') } }, icon('shield'), 'درخواست بازدید فنی قبل از خرید'),
@@ -92,7 +92,7 @@ route('/signup', () => {
     password: h('input', { class: 'input', name: 'new-password', type: 'password', autocomplete: 'new-password', minlength: 8, required: true, dir: 'ltr', placeholder: 'حداقل ۸ کاراکتر' }),
     website: h('input', { name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', style: { position: 'absolute', opacity: '0', height: '1px', width: '1px', pointerEvents: 'none', clipPath: 'inset(50%)' } }),
   };
-  const btn = h('button', { class: 'btn primary lg block', type: 'submit' }, 'ساخت حساب املاکی');
+  const btn = h('button', { class: 'btn primary lg block', type: 'submit' }, 'ساخت حساب مدیر');
   const err = h('div', { class: 'alert danger', hidden: true });
   const form = h('form', {
     class: 'stack',
@@ -106,7 +106,7 @@ route('/signup', () => {
             agency: f.agency.value, name: f.name.value, phone: f.phone.value, username: f.username.value.trim(), city: f.city.value,
             password: f.password.value, website: f.website.value, startedAt,
           });
-          toast('حساب املاکی شما ساخته شد');
+          toast('حساب شما ساخته شد');
           await afterAuth();
         } catch (ex) {
           err.textContent = ex.message;
@@ -116,7 +116,7 @@ route('/signup', () => {
       },
     },
   },
-  h('div', { class: 'field' }, h('label', null, 'نام املاکی'), f.agency),
+  h('div', { class: 'field' }, h('label', null, 'نام دفتر یا شرکت سازنده'), f.agency),
   h('div', { class: 'field' }, h('label', null, 'نام مدیر'), f.name),
   h('div', { class: 'grid2' },
     h('div', { class: 'field' }, h('label', null, 'موبایل'), f.phone),
@@ -126,9 +126,9 @@ route('/signup', () => {
   f.website,
   err,
   btn,
-  h('p', { class: 'tiny muted center', style: { margin: '0' } }, 'فایل‌ها و مشتری‌های هر املاکی فقط برای همان املاکی قابل مشاهده است.'));
+  h('p', { class: 'tiny muted center', style: { margin: '0' } }, 'دفتر سازنده و اطلاعات مالی برای مدیران همین مجموعه قابل مشاهده است.'));
 
-  return authShell(h('div', { class: 'card pad' }, h('h1', { style: { margin: '0 0 14px', fontSize: '18px', textAlign: 'start' } }, 'ثبت‌نام املاکی'), form), [
+  return authShell(h('div', { class: 'card pad' }, h('h1', { style: { margin: '0 0 14px', fontSize: '18px', textAlign: 'start' } }, 'ثبت‌نام دفتر یا شرکت سازنده'), form), [
     h('div', { class: 'auth-switch' }, 'قبلاً ثبت‌نام کرده‌اید؟', h('button', { on: { click: () => go('/login') } }, 'ورود')),
   ]);
 }, { public: true });
