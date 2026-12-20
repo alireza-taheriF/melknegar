@@ -594,3 +594,6 @@ button.card:hover { background: var(--surface-2); }
  .sunset .card{padding:18px}
  .sunset .auth-form>p {margin-bottom:14px}
 }
+.wordmark {display:inline-flex;align-items:center;gap:8px;font-size:21px;font-weight:900;white-space:nowrap}
+.wordmark.brand-mini {font-size:18px}
+.wordmark.brand-mini img {height:24px;width:24px}

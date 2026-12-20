@@ -53,7 +53,7 @@ route('/', async () => {
 
   const installBanner = state.installPrompt
     ? h('div', { class: 'card install-banner', style: { marginTop: '12px' } },
-        h('img', { src: '/icons/icon-192.png', alt: '' }),
+        h('img', { src: '/icons/towers-192.png', alt: '' }),
         h('div', { class: 'grow' }, h('div', { class: 'strong' }, 'نصب اپ روی گوشی'), h('div', { class: 'small muted' }, 'سریع‌تر باز می‌شود و مثل اپ معمولی کار می‌کند.')),
         h('button', { class: 'btn sm primary', on: { click: async () => { state.installPrompt.prompt(); state.installPrompt = null; } } }, 'نصب'))
     : null;

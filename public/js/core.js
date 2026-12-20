@@ -277,10 +277,7 @@ export function initials(name) {
   return (parts[0]?.[0] || '؟') + (parts[1]?.[0] ? '‌' + parts[1][0] : '');
 }
 
-// Theme-aware wordmark: dark navy text on light, white text on dark.
-export function wordmark(props = {}) {
-  const { class: cls = '', style } = props;
-  return h('span', { class: ['wordmark', cls], style: { display: 'contents' } },
-    h('img', { class: 'only-light', src: '/img/wordmark.png', alt: 'پلاک‌نگار', style }),
-    h('img', { class: 'only-dark', src: '/img/wordmark-light.png', alt: 'پلاک‌نگار', style }));
+export function wordmark({class:cls='',style}={}) {
+  return h('span',{class:['wordmark',cls],style},
+    h('img',{src:'/icons/towers-64.png',alt:''}),'پلاک‌نگار');
 }

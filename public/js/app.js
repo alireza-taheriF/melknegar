@@ -166,7 +166,7 @@ async function boot() {
       reloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
 
   await Promise.all([import('./views/work.js'), import('./views/auth.js'), import('./views/home.js'), import('./views/properties.js'), import('./views/clients.js'), import('./views/services.js'), import('./views/settings.js'), import('./views/admin.js'), import('./views/public.js')]);

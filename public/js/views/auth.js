@@ -174,7 +174,7 @@ route('/password', () => {
   btn,
   forced ? h('button', { type: 'button', class: 'btn ghost block', on: { click: async () => { await api('POST', '/api/auth/logout').catch(() => {}); state.user = null; go('/login'); } } }, 'خروج') : null);
 
-  return h('div', { class: 'auth' }, h('section', { class: 'auth-art' }, h('img', { src: '/img/wordmark-light.png', alt: 'پلاک‌نگار', style: { height: '40px', width: 'auto', position: 'relative' } })),
+  return h('div', { class: 'auth sunset' }, h('section', { class: 'auth-art' }, h('h2',null,'از ساخت تا فروش')),
     h('section', { class: 'auth-form' },
       wordmark({ class: 'logo', style: { height: '36px', width: 'auto', margin: '0 auto' } }),
       h('h1', null, forced ? 'تعیین رمز عبور شخصی' : 'تغییر رمز عبور'),

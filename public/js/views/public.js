@@ -1,5 +1,5 @@
 // Public pages (no login): buyers request a technical inspection; anyone can track a request.
-import { h, icon, api, fa, money, date, toast, errorToast, busy, parseNumber, clear, copyText } from '../core.js';
+import { wordmark, h, icon, api, fa, money, date, toast, errorToast, busy, parseNumber, clear, copyText } from '../core.js';
 import { route, go, state } from '../app.js';
 import { ORDER_STATUS } from '../labels.js';
 import { catalog, packagePicker } from './services.js';
@@ -7,7 +7,7 @@ import { catalog, packagePicker } from './services.js';
 function publicShell(content, sub) {
   return h('div', null,
     h('header', { class: 'public-head' }, h('div', { class: 'container' },
-      h('img', { src: '/img/wordmark-light.png', alt: 'پلاک‌نگار' }),
+      wordmark(),
       state.user ? h('button', { class: 'btn sm', style: { background: 'rgba(255,255,255,.14)', color: '#fff' }, on: { click: () => go('/') } }, 'ورود به اپ') : h('button', { class: 'btn sm', style: { background: 'rgba(255,255,255,.14)', color: '#fff' }, on: { click: () => go('/login') } }, 'ورود املاکی‌ها')),
       sub ? h('div', { class: 'container', style: { marginTop: '18px' } }, sub) : null),
     h('main', { class: 'container public-body', style: { maxWidth: '760px' } }, content));

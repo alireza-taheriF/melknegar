@@ -4,3 +4,4 @@ node_modules/
 .vercel/
 *.log
 test-artifacts/
+dist/

@@ -1,5 +1,5 @@
 {
-  "name": "پلاک‌نگار — دفتر هوشمند املاکی",
+  "name": "پلاک‌نگار — دفتر هوشمند املاک و ساخت‌وساز",
   "short_name": "پلاک‌نگار",
   "description": "فایل‌ها و مشتری‌های املاکی، ثبت با صدا و عکس، تولید محتوا و بازدید فنی",
   "lang": "fa",
@@ -13,12 +13,12 @@
   "theme_color": "#f6f4ff",
   "categories": ["business", "productivity"],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/towers-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/towers-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/towers-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "ثبت سریع فایل", "url": "/#/files/new", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "جستجوی فایل", "url": "/#/files?q=", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "ثبت سریع فایل", "url": "/#/files/new", "icons": [{ "src": "/icons/towers-192.png", "sizes": "192x192" }] },
+    { "name": "جستجوی فایل", "url": "/#/files?q=", "icons": [{ "src": "/icons/towers-192.png", "sizes": "192x192" }] }
   ]
 }
