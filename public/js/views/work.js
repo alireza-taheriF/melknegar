@@ -178,6 +178,37 @@ function needsPanel(p,save){
         !left?'تأمین شده':days<=0?'موعد تأمین رسیده':f?
         'روند خطی '+fa(f.n)+' روز داده • برآورد '+fa(horizon)+' روز آینده '+cash(f.estimate)+' • خطای برازش '+cash(f.spread):
         'برای پیش‌بینی حداقل ۷ روز قیمت تازه و سابقه‌ای به طول افق پیش‌بینی لازم است.',
+        advisor(p,n,history,left,f,horizon),
         h('details',null,h('summary',null,'اصلاح مقادیر با همان نام و واحد'),editor(n)));
     }));
+}
+
+import {purchasePlan} from '../flow.js';
+function advisor(p,n,history,left,f,horizon){
+  if(!left && !history.length) return null;
+  const holding=field('هزینه اضافه حمل، انبار و سرمایه برای هر واحد تا موعد • تومان','number',0);
+  const storage=field('ظرفیت انبار به واحد کالا','number',left);
+  const result=stack();
+  function compute(){
+    if(!f||!left)return;
+    const plan=purchasePlan(p.entries,n.deadline,left,f,num(holding),num(storage));
+    result.replaceChildren('ذخیره چک‌ها '+cash(plan.reserve)+' • وجه آزاد '+cash(plan.available),
+      h('p',null,'آخرین نرخ روزانه '+cash(f.last)+' • اختلاف برآوردی خرید کل امروز با '+fa(horizon)+' روز دیگر '+cash(Math.round((f.estimate-f.last-num(holding))*left))),
+      h('strong',null,plan.qty?'خرید زودتر تا '+fa(plan.qty)+' '+n.unit+' • صرفه‌جویی احتمالی '+cash(plan.benefit):
+        'مزیت کافی برای خرید زودتر یا ظرفیت مالی و انبار وجود ندارد.'),
+      h('small',null,'هر قلم مستقل بررسی می‌شود. بودجه مشترک است و پیش‌بینی تضمین ندارد.'));
+  }
+  holding.oninput=storage.oninput=compute;
+  compute();
+  const actual=field('قیمت واقعی هر واحد • تومان','number');
+  const quantity=field('مقدار خرید','number',n.bought||left);
+  const extra=field('کل هزینه اضافه در تاریخ جایگزین','number',0);
+  const quote=select(...history.map((q,i)=>option(String(i),calendar(q.date)+' • '+q.source+' • '+cash(q.price))));
+  const diff=h('strong');
+  return stack(f&&left?stack(holding,storage,result):null,history.length?h('details',null,
+    h('summary',null,'اگر در تاریخ دیگری می‌خریدم؟'),
+    form('مقایسه',[actual,quantity,quote,extra],()=>{
+      const saving=(num(actual)-history[Number(quote.value)].price)*num(quantity)-num(extra);
+      diff.textContent=(saving<0?'هزینه بیشتر ':'صرفه‌جویی ')+cash(Math.abs(saving));
+    }),diff):null);
 }

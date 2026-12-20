@@ -40,3 +40,13 @@ export function forecast(history,today,horizon){
   if(estimate<=0) return null;
   return {estimate,last:points.at(-1)[1],spread:Math.ceil(Math.sqrt(sum((x,y)=>(fit(x)-y)**2)/n)),n};
 }
+
+export function purchasePlan(entries,deadline,left,trend,holding,storage){
+  const reserve=entries.reduce((s,e)=>s+(!e.income&&!e.cleared&&e.due<=deadline?e.check:0),0);
+  const available=Math.max(0,flows(entries,'cash').balance-reserve);
+  const cost=trend.last+holding;
+  const max=Math.min(left,storage,Math.floor(available/cost));
+  const benefit=trend.estimate-cost;
+  const qty=benefit>trend.spread?max:0;
+  return {available,reserve,qty,benefit:Math.round(benefit*qty)};
+}

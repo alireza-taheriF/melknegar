@@ -38,3 +38,11 @@ test('trend rejects sparse and stale observations and ignores future prices',()=
   assert.equal(forecast(h,'2025-01-05',2),null);
   assert.equal(forecast(h,'2025-01-15',3),null);
 });
+import {purchasePlan} from '../public/js/flow.js';
+test('reserve outgoing cheques and limit early purchase by storage and carry',()=>{
+  const plan=(cost,storage)=>purchasePlan([{income:true,total:1000,check:0},
+    {total:700,check:700,due:'2025-01-02'}],'2025-01-05',20,{last:100,estimate:130,spread:7},cost,storage);
+  assert.equal(plan(0,10).qty,3);
+  assert.equal(plan(0,2).benefit,60);
+  assert.equal(plan(25,2).qty,0);
+});
