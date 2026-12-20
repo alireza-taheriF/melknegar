@@ -53,6 +53,11 @@ test('auth, ledger, capture, services, admin', async () => {
   assert.equal(led.status, 200);
   assert.ok(led.json.properties.length >= 8);
   assert.ok(led.json.summary.stale >= 1);
+  const propertyId = led.json.properties[0].id;
+  const view = await a("POST","/api/visit",{propertyId});
+  assert.ok(view.json.visitId);
+  assert.equal((await a("GET","/api/visits")).json.visits[0].id,view.json.visitId);
+  assert.equal((await a("POST","/api/visit",{propertyId,call:true,visitId:"fake"})).status,400);
 
   // CSRF: missing header is refused
   const noHdr = await fetch(BASE + '/api/properties', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });

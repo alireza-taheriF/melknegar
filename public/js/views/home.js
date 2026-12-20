@@ -105,6 +105,7 @@ route('/', async () => {
           h('div', { class: 'grow' }, h('div', { class: 'small strong' }, a.text), h('div', { class: 'tiny muted' }, [a.byName, ago(a.at)].filter(Boolean).join('، '))))))
       : h('div', { class: 'card empty' }, icon('inbox'), h('h3', null, 'هنوز فعالیتی ثبت نشده'), h('p', { class: 'small' }, 'اولین فایل را با دکمه + ثبت کنید.')),
   );
+  if(state.user.role==="owner") content.prepend(h("button",{class:"btn primary",on:{click:()=>go("/office")}},"مدیریت آژانس"));
   return layout({ title: 'پلاک‌نگار', content, brand: true });
 });
 

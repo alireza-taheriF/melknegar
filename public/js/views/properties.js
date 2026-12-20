@@ -149,6 +149,11 @@ route('/files/:id', async ({ params }) => {
     toast('فایل پیدا نشد', 'error');
     return go('/files', { replace: true }) || h('div');
   }
+  const visit = api('POST','/api/visit',{propertyId:p.id}).catch(errorToast);
+  const dial = async clientId => {
+    const v = await visit;
+    if(v) api('POST','/api/visit',{propertyId:p.id,visitId:v.visitId,call:true,clientId}).catch(errorToast);
+  };
   const agent = L.team.find((x) => x.id === p.agentId);
   const matches = L.clients.map((c) => ({ c, sc: matchScore(p, c) })).filter((x) => x.sc >= 55).sort((a, b) => b.sc - a.sc).slice(0, 6);
   const kv = (k, v) => (v === null || v === undefined || v === '' ? null : h('div', null, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v)));
@@ -158,6 +163,7 @@ route('/files/:id', async ({ params }) => {
     h('button', { class: [p.status === s && 'on'], on: { click: () => p.status !== s && quickStatus(p, s) } }, PSTATUS[s])));
 
   const content = h('div', { class: 'stack' },
+    h('small',{class:'muted'},'مشاهده فایل و انتخاب تماس در این صفحه برای مدیر ثبت می‌شود.'),
     p.needsReview ? h('div', { class: 'alert info' }, icon('bot'), h('div', { class: 'grow small' }, `این فایل از ${SOURCE[p.source] || 'ربات'} و به صورت خودکار ثبت شده. مشخصات را بررسی و تأیید کنید.`),
       h('button', { class: 'btn sm primary', on: { click: async () => { await api('PATCH', '/api/properties/' + p.id, { needsReview: false }); invalidate(); toast('تأیید شد'); go('/files/' + p.id, { replace: true }); } } }, 'تأیید')) : null,
     isStale(p) ? h('div', { class: 'alert warn' }, icon('clock'), h('div', { class: 'grow small' }, `${fa(daysSince(p.confirmedAt || p.createdAt))} روز است که وضعیت این فایل تأیید نشده.`),
@@ -192,7 +198,7 @@ route('/files/:id', async ({ params }) => {
       h('div', { class: 'owner-card' },
         h('div', { class: 'avatar' }, initials(p.ownerName || 'م')),
         h('div', { class: 'grow' }, h('div', { class: 'strong' }, p.ownerName || 'مالک'), h('div', { class: 'small muted ltr num' }, fa(p.ownerPhone || 'بدون شماره'))),
-        p.ownerPhone ? h('a', { class: 'btn sm primary', href: 'tel:' + p.ownerPhone }, icon('phone'), 'تماس') : null,
+        p.ownerPhone ? h('a', { class: 'btn sm primary', on:{click:()=>dial()}, href: 'tel:' + p.ownerPhone }, icon('phone'), 'تماس') : null,
         p.ownerPhone ? h('button', { class: 'icon-btn', 'aria-label': 'کپی شماره', on: { click: () => copyText(p.ownerPhone) } }, icon('copy')) : null)),
 
     p.notes ? h('div', { class: 'card pad' }, h('div', { class: 'small strong muted', style: { marginBottom: '6px' } }, 'یادداشت'), h('div', { class: 'notes' }, p.notes)) : null,
@@ -204,7 +210,7 @@ route('/files/:id', async ({ params }) => {
           ring.style.setProperty('--p', sc);
           return h('div', { class: 'match', on: { click: () => go('/clients/' + c.id) } }, ring,
             h('div', { class: 'grow' }, h('div', { class: 'strong small' }, c.name || 'مشتری #' + fa(c.no)), h('div', { class: 'tiny muted ltr num', style: { textAlign: 'right' } }, fa(c.phone || ''))),
-            c.phone ? h('a', { class: 'icon-btn', href: 'tel:' + c.phone, 'aria-label': 'تماس', on: { click: (e) => e.stopPropagation() } }, icon('phone')) : null);
+            c.phone ? h('a', { class: 'icon-btn', href: 'tel:' + c.phone, 'aria-label': 'تماس', on: { click: (e) => { e.stopPropagation(); dial(c.id); } } }, icon('phone')) : null);
         }))
       : h('div', { class: 'card pad small muted' }, 'فعلاً مشتری مناسبی ثبت نشده. با ثبت نیاز خریدارها، تطبیق خودکار انجام می‌شود.'),
 
