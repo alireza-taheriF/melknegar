@@ -12,3 +12,14 @@ test('project boundaries, payment split and single settlement',()=>{
   assert.throws(()=>change(list,clear));
   assert.equal(list[0].entries.length,1);
 });
+import {flows} from '../public/js/flow.js';
+test('Sankey conserves totals and separates commitments',()=>{
+  const data=[{category:'capital',total:400,check:0,income:true},{category:'steel',total:500,check:300}];
+  for(const [mode,expected] of [['cash',200],['all',-100],['due',-300]]){
+    const {balance,total,rows}=flows(data,mode);
+    assert.equal(balance,expected);
+    for(const side of rows) assert.equal(side.reduce((s,x)=>s+x.value,0),total);
+  }
+  data[1].cleared=1;
+  assert.equal(flows(data,'cash').balance,-100);
+});

@@ -76,6 +76,7 @@ route('/build/:id',async({params})=>{
     due=field('سررسید چک','date','',true),serial=field('شماره چک','text','',true),note=field('شرح','text','',true);
   const open=p.entries.filter(e=>e.check&&!e.cleared).sort((a,b)=>a.due.localeCompare(b.due));
   return layout({title:p.name,backTo:'/build',content:stack(
+    sankey(p),
     card(p.city+' • '+fa(p.area)+' متر مربع','هزینه کل '+cash(p.entries.reduce((s,e)=>s+(e.income?0:e.total),0))),
     card('چک‌های باز • '+fa(open.length),open.map(e=>stack(
       (e.due<=today()?'🔴 ':'')+calendar(e.due)+' • '+e.party+' • '+e.serial+' • '+(e.income?'دریافتی ':'پرداختی ')+cash(e.check),
@@ -87,3 +88,41 @@ route('/build/:id',async({params})=>{
     card('دفتر تراکنش‌ها',p.entries.map(e=>h('p',null,calendar(e.date)+' • '+e.category+' • '+e.party+' • '+(e.income?'دریافت ':'هزینه ')+cash(e.total)+' '+e.note,
       e.check?h('small',null,' • چک '+e.serial+(e.cleared?' وصول شده':' باز')):null))))});
 });
+
+import {flows} from '../flow.js';
+function sankey(p){
+  const mode=select(option('cash','گردش نقدی'),option('due','چک‌های باز'),option('all','کل اسناد'));
+  const box=stack();
+  function draw(){
+    const {rows,total,balance}=flows(p.entries,mode.value);
+    if(!total) return box.replaceChildren('هنوز سندی در این بخش نیست.');
+    const height=180+32*Math.max(...rows.map(r=>r.length));
+    const svg=h('svg',{viewBox:'0 0 400 '+height,width:'100%',role:'img','aria-label':'ورودی از راست و خروجی به چپ'});
+    const details=stack();
+    const node=(type,props,...children)=>h(type,{svg:true,...props},...children);
+    rows.forEach((side,i)=>{
+      let sum=0;
+      side.forEach(({label,value,items},j)=>{
+        const w=180*value/total;
+        const center=(height-180)/2+sum+w/2;
+        const y=16+sum+w/2+j*32;
+        sum+=w;
+        const x=i?110:290;
+        const color=items.length?(i?'#d57b39':'#169885'):'#9185be';
+        const path=node('path',{d:'M200 '+center+' C200 '+center+' '+x+' '+y+' '+x+' '+y,fill:'none',stroke:color,'stroke-opacity':0.65,'stroke-width':w});
+        const group=node('g',{role:'button',tabindex:'0',cursor:'pointer'});
+        group.append(path,node('text',{x:i?55:345,y,'text-anchor':'middle',fill:'currentColor','font-size':12},label.slice(0,14)),
+          node('text',{x:i?55:345,y:y+15,'text-anchor':'middle',fill:'currentColor','font-size':10},value.toLocaleString('fa-IR')));
+        const show=()=>details.replaceChildren(h('strong',null,label+' • '+cash(value)),...items.map(r=>h('div',null,r.party+' • '+cash(r.n))));
+        group.onclick=show;
+        group.onkeydown=e=>{if(e.key==='Enter')show()};
+        svg.append(group);
+      });
+    });
+    box.replaceChildren('مانده '+cash(balance),svg,'برای جزئیات روی مسیر بزنید.',details);
+  }
+  mode.onchange=draw;
+  draw();
+  const costs=p.entries.reduce((n,e)=>n+(e.income?0:e.total),0);
+  return card('جریان پول • تومان',mode,box,'هزینه هر متر '+cash(Math.round(costs/p.area)));
+}
