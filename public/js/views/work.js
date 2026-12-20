@@ -80,6 +80,7 @@ route('/build/:id',async({params})=>{
   return layout({title:p.name,backTo:'/build',content:stack(
     sankey(p),
     marketPanel(p,market,save),
+    needsPanel(p,save),
     card(p.city+' • '+fa(p.area)+' متر مربع','هزینه کل '+cash(p.entries.reduce((s,e)=>s+(e.income?0:e.total),0))),
     card('چک‌های باز • '+fa(open.length),open.map(e=>stack(
       (e.due<=today()?'🔴 ':'')+calendar(e.due)+' • '+e.party+' • '+e.serial+' • '+(e.income?'دریافتی ':'پرداختی ')+cash(e.check),
@@ -139,4 +140,44 @@ function marketPanel(p,market,save){
         unit:val(unit),price:num(price),date:val(date),source:val(source)}))),
     h('details',null,h('summary',null,'تاریخچه قیمت‌ها • '+fa(p.history.length)),
       p.history.slice(0,100).map(q=>h('p',null,calendar(q.date)+' • '+q.material+' / '+q.unit+' • '+cash(q.price)+' • '+q.source))));
+}
+
+import {forecast} from '../flow.js';
+function needsPanel(p,save){
+  const draft=stack();
+  function editor(item={}){
+    const name=field('مشخصات مصالح','text',item.material||''),unit=field('واحد','text',item.unit||''),
+      qty=field('نیاز کل طبق متره','number',item.quantity||''),bought=field('خرید قبلی','number',item.bought||0),
+      deadline=field('تاریخ نیاز','date',item.deadline||''),
+      factor=field('مصرف در هر متر مربع طبق نظر مهندس','number',item.perMeter||'',true);
+    factor.lastChild.step='any';
+    factor.lastChild.oninput=()=>{qty.lastChild.value=Math.ceil(num(factor)*p.area)};
+    return form('تأیید و ذخیره نیاز',[name,unit,factor,qty,bought,deadline],
+      ()=>save({action:'need',material:val(name),unit:val(unit),quantity:num(qty),bought:num(bought),deadline:val(deadline)}));
+  }
+  const text=h('textarea',{class:'input',placeholder:'نوع اسکلت، مرحله کار، متره، مصالح مورد نیاز و خریدهای قبلی…',required:true});
+  const extract=form('تحلیل شرح پروژه با هوش مصنوعی',[text],async()=>{
+    const r=await api('POST','/api/materials',{project:p.id,text:text.value});
+    draft.replaceChildren(...r.questions.map(q=>h('p',null,q)),...r.items.map(editor));
+    if(!draft.childNodes.length)draft.append('اطلاعات بیشتری وارد کنید.');
+  });
+  const voice=window.SpeechRecognition||window.webkitSpeechRecognition;
+  return card('برنامه مصالح','پیش‌نویس را با متره مهندس کنترل کنید. هر قلم را جدا تأیید کنید.',
+    voice?button('گفتار فارسی با سرویس مرورگر',()=>{
+      const rec=new voice(); rec.lang='fa-IR';
+      rec.onresult=e=>{text.value+=' '+e.results[0][0].transcript};
+      rec.onerror=()=>toast('گفتار دریافت نشد','error');rec.start();
+    }):null,extract,draft,h('details',null,h('summary',null,'افزودن دستی'),editor()),
+    p.needs.map(n=>{
+      const left=Math.max(0,n.quantity-n.bought);
+      const history=p.history.filter(q=>q.material===n.material&&q.unit===n.unit);
+      const days=(Date.parse(n.deadline)-Date.parse(today()))/86400000;
+      const horizon=Math.min(30,days);
+      const f=forecast(history,today(),horizon);
+      return card(n.material+' • مانده '+fa(left)+' '+n.unit,calendar(n.deadline),
+        !left?'تأمین شده':days<=0?'موعد تأمین رسیده':f?
+        'روند خطی '+fa(f.n)+' روز داده • برآورد '+fa(horizon)+' روز آینده '+cash(f.estimate)+' • خطای برازش '+cash(f.spread):
+        'برای پیش‌بینی حداقل ۷ روز قیمت تازه و سابقه‌ای به طول افق پیش‌بینی لازم است.',
+        h('details',null,h('summary',null,'اصلاح مقادیر با همان نام و واحد'),editor(n)));
+    }));
 }

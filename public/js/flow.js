@@ -16,3 +16,27 @@ export function flows(entries,mode){
   if(balance) rows[balance>0?1:0].push({label:balance>0?'مازاد':'کسری',value:Math.abs(balance),items:[]});
   return {rows,balance,total:rows[0].reduce((s,r)=>s+r.value,0)};
 }
+
+// Median daily quotes, least squares trend and descriptive residual spread.
+export function forecast(history,today,horizon){
+  const days=new Map();
+  for(const q of history){
+    const x=(Date.parse(q.date)-Date.parse(today))/86400000;
+    if(x>0||x< -60) continue;
+    if(!days.has(x)) days.set(x,[]);
+    days.get(x).push(q.price);
+  }
+  const points=[...days].sort(([x],[y])=>x-y).map(([x,a])=>{
+    a.sort((a,b)=>a-b);
+    return [x,(a[Math.floor(a.length/2)]+a[Math.floor((a.length-1)/2)])/2];
+  });
+  const n=points.length;
+  if(n<7||points.at(-1)[0]< -3||horizon<1||horizon>30||-points[0][0]<horizon) return null;
+  const sum=f=>points.reduce((s,[x,y])=>s+f(x,y),0);
+  const mx=sum(x=>x)/n,my=sum((x,y)=>y)/n;
+  const slope=sum((x,y)=>(x-mx)*(y-my))/sum(x=>(x-mx)**2);
+  const fit=x=>my+slope*(x-mx);
+  const estimate=Math.round(fit(horizon));
+  if(estimate<=0) return null;
+  return {estimate,last:points.at(-1)[1],spread:Math.ceil(Math.sqrt(sum((x,y)=>(fit(x)-y)**2)/n)),n};
+}

@@ -31,3 +31,10 @@ test('daily import is idempotent and keeps suppliers distinct',()=>{
   assert.equal(rows[0].price,20);
   assert.throws(()=>quotes(rows,[{...q,price:-1}]));
 });
+import {forecast} from '../public/js/flow.js';
+test('trend rejects sparse and stale observations and ignores future prices',()=>{
+  const h=Array.from({length:8},(_,i)=>({date:'2025-01-0'+(i+1),price:100+i}));
+  assert.equal(forecast(h,'2025-01-07',4).estimate,110);
+  assert.equal(forecast(h,'2025-01-05',2),null);
+  assert.equal(forecast(h,'2025-01-15',3),null);
+});
