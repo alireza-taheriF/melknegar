@@ -11,3 +11,14 @@ test('tasks enforce tenant, calendar conflicts and one completion',()=>{
  event(t,u,done,team);
  assert.throws(()=>event(t,u,done,team));
 });
+import {transfer} from '../lib/desk.js';
+import {viewProperty} from '../lib/agency.js';
+test('private contacts and transfer preserve historic attribution',()=>{
+ const t={properties:{a:{agentId:'a',id:'a',ownerPhone:'123',notes:'private'}},clients:{},appointments:[{agent:'a'},{agent:'a',done:1}],settings:{privateOwners:true}};
+ const team={a:{tenantId:'1',id:'a',role:'agent'},b:{id:'b',tenantId:'1',active:true}};
+ assert.equal(viewProperty(team.b,t,t.properties.a).ownerPhone,undefined);
+ assert.throws(()=>transfer(t,team,'2','a','b'));
+ transfer(t,team,'1','a','b');
+ assert.equal(viewProperty(team.b,t,t.properties.a).ownerPhone,'123');
+ assert.deepEqual(t.appointments.map(r=>r.agent),['b','a']);
+});

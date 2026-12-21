@@ -17,7 +17,7 @@ export const link=(title,path)=>h('a',{class:'btn',href:'#/'+path},title);
 export const money=n=>n.toLocaleString('fa-IR')+' تومان';
 export const owner=()=>state.user.role==='owner'||state.user.staff;
 export const date=n=>new Date(n).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});
-export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),link('تنظیمات','settings'));
+export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),link('تنظیمات','settings'));
 export const page=(title,...xs)=>layout({title,backTo:'/',content:h('div',{class:'workspace stack'},menu(),xs)});
 
 route('/welcome',()=>{
@@ -62,4 +62,34 @@ route('/calendar',async({query})=>{
   }
   day.onchange=mode.onchange=filter.onchange=draw;draw();
   return page('تقویم پیگیری',block(newTask),block(h('strong',null,fa(rows.filter(r=>!r.done&&r.due<now).length)+' پیگیری عقب‌افتاده'),h('div',{class:'work-tools'},day,mode,filter)),list);
+});
+
+route('/devices',async()=>{
+  const {devices}=await api('GET','/api/devices');
+  return layout({title:'نشست‌های ورود',backTo:'/settings',content:block('۱۲ ورود اخیر فعال',devices.map(d=>
+    block(date(d.at),h('small',{dir:'ltr',style:{overflowWrap:'anywhere'}},d.label),d.current?'این دستگاه':action('بستن نشست',()=>save('devices',{sid:d.sid})))))});
+});
+route('/audit',async()=>{
+ const L=await loadLedger(true),{log,changes,activity}=await api('GET','/api/audit'),{visits}=await api('GET','/api/visits'),{rows}=await api('GET','/api/calendar');
+ const names=new Map(L.team.map(x=>[x.id,x.name]));
+ const options=L.team.filter(t=>t.active).map(x=>[x.id,x.name]);
+ const from=pick(L.team.filter(t=>t.role==='agent').map(x=>[x.id,x.name])),to=pick(options);
+ const hide=h('input',{type:'checkbox',checked:L.settings.privateOwners});
+ const stats=L.team.map(t=>{
+   const v=visits.filter(x=>x.by===t.id),calls=v.flatMap(x=>x.calls),tasks=rows.filter(x=>x.agent===t.id);
+   const hourly=new Set(v.filter(x=>Date.now()-x.at<3600000).map(x=>x.propertyId)).size;
+   const metrics=start=>{
+     const recent=v.filter(x=>x.at>=start&&x.at<start+30*86400000);
+     return fa(recent.length)+' مشاهده، '+fa(recent.flatMap(r=>r.calls).length)+' اقدام به تماس';
+   };
+   return block(h('strong',null,t.name),hourly>=30&&h('b',{class:'warn'},'بررسی شود · '+fa(hourly)+' فایل متفاوت در یک ساعت'),
+    '۳۰ روز اخیر · '+metrics(Date.now()-30*86400000),'۳۰ روز قبل · '+metrics(Date.now()-60*86400000),
+    'گفت‌وگو یا تأیید بازدید ‌ '+fa(calls.filter(c=>['connected','confirmed'].includes(c.outcome)).length)+' · بازدید انجام شده ‌ '+fa(tasks.filter(x=>x.result==='visited').length),
+    'قرار عقب‌افتاده ‌ '+fa(tasks.filter(x=>!x.done&&x.due<Date.now()).length));
+ });
+ const trail=(title,items)=>h('details',null,h('summary',null,title+' · '+fa(items.length)),items.map(x=>h('p',null,date(x.at),' · ',names.get(x.by)||'سیستم',' · ',x.text||('فایل '+fa(x.no)),x.fields?.length?' · '+x.fields.join('، '):'')));
+ return page('کنترل دفتر',block(label('مشخصات مالک، نشانی و یادداشت‌ها فقط برای مدیر و مسئول فایل',hide),action('ذخیرهٔ دسترسی',async()=>{await api('PATCH','/api/agency/settings',{privateOwners:hide.checked});invalidate();toast('ذخیره شد')})),
+   block('انتقال فایل‌ها، مشتری‌ها و پیگیری‌های باز',label('از مشاور',from),label('به مسئول جدید',to),action('انتقال پرونده‌ها',()=>{if(confirm('مسئول همهٔ پرونده‌های این مشاور تغییر کند؟'))return save('transfer',{from:from.value,to:to.value})})),
+   block('عملکرد مشاوران',h('small',null,'بر اساس حداکثر ۲٬۰۰۰ مشاهدهٔ اخیر دفتر. آستانهٔ هشدار ۳۰ فایل متفاوت در ساعت است.'),stats),
+   block(trail('نمایش شماره در وب',log),trail('تغییرات فایل‌ها',changes),trail('رویدادها',activity)));
 });

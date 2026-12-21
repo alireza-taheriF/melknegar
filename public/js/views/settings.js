@@ -38,6 +38,7 @@ route('/settings', async () => {
 
     h('div', { class: 'section' }, h('h2', null, 'ظاهر')),
     themePicker(),
+    h('a',{class:'btn',href:'#/devices'},'مدیریت نشست‌های ورود'),
 
     h('div', { class: 'section' }, h('h2', null, 'اتصال ربات بله و تلگرام')),
     h('div', { class: 'list' }, botRow('bale', 'ربات بله', u.bale), botRow('telegram', 'ربات تلگرام', u.telegram)),

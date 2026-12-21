@@ -197,9 +197,15 @@ route('/files/:id', async ({ params }) => {
     h('div', { class: 'card' },
       h('div', { class: 'owner-card' },
         h('div', { class: 'avatar' }, initials(p.ownerName || 'م')),
-        h('div', { class: 'grow' }, h('div', { class: 'strong' }, p.ownerName || 'مالک'), h('div', { class: 'small muted ltr num' }, fa(p.ownerPhone || 'بدون شماره'))),
-        p.ownerPhone ? h('a', { class: 'btn sm primary', on:{click:()=>dial()}, href: 'tel:' + p.ownerPhone }, icon('phone'), 'تماس') : null,
-        p.ownerPhone ? h('button', { class: 'icon-btn', 'aria-label': 'کپی شماره', on: { click: () => copyText(p.ownerPhone) } }, icon('copy')) : null)),
+        h('div', { class: 'grow' }, h('div', { class: 'strong' }, p.ownerName || 'مالک'), h('div', { class: 'small muted ltr num' }, p.ownerRestricted?'دسترسی محدود':p.ownerPhone?'شماره ثبت شده':'بدون شماره')),
+        p.ownerPhone&&h('button',{class:'btn',on:{click:async e=>{
+          const btn=e.currentTarget;
+          try{
+            const {phone}=await api('POST','/api/reveal',{property:p.id});
+            if(phone)btn.replaceWith(h('a',{class:'btn primary',href:'tel:'+phone,on:{click:()=>dial()}},fa(phone)),
+              h('button',{class:'btn',on:{click:()=>copyText(phone)}},'کپی'));
+          }catch(err){errorToast(err)}
+        }}},'نمایش شماره'))),
 
     p.notes ? h('div', { class: 'card pad' }, h('div', { class: 'small strong muted', style: { marginBottom: '6px' } }, 'یادداشت'), h('div', { class: 'notes' }, p.notes)) : null,
 
