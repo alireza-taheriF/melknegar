@@ -22,3 +22,14 @@ test('private contacts and transfer preserve historic attribution',()=>{
  assert.equal(viewProperty(team.b,t,t.properties.a).ownerPhone,'123');
  assert.deepEqual(t.appointments.map(r=>r.agent),['b','a']);
 });
+import {contract} from '../lib/desk.js';
+test('commission splits, insufficient cash, duplicate payments and overpayments',()=>{
+ const t={properties:{p:{id:'p'}},clients:{c:{id:'c'}},activity:[]},u={id:'a',tenantId:'t',active:true};
+ const add=b=>contract(t,u,b,{a:u});
+ const b={number:'1',client:'c',property:'p',price:10000,fee:100,cost:10,seller:{agent:'a',value:60},buyer:{value:0},referrer:{value:0}};
+ assert.throws(()=>add({...b,cost:50}));add(b);
+ const {id,officeShare}=t.contracts[0];assert.equal(officeShare,30);
+ const row={id,key:'seller',ref:'r',value:60};
+ assert.throws(()=>add(row));add({...row,key:'in',ref:'a'});add(row);
+ assert.throws(()=>add(row));assert.throws(()=>add({...row,ref:'b'}));
+});

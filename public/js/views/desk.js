@@ -17,7 +17,7 @@ export const link=(title,path)=>h('a',{class:'btn',href:'#/'+path},title);
 export const money=n=>n.toLocaleString('fa-IR')+' تومان';
 export const owner=()=>state.user.role==='owner'||state.user.staff;
 export const date=n=>new Date(n).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});
-export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),link('تنظیمات','settings'));
+export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),link('تنظیمات','settings'));
 export const page=(title,...xs)=>layout({title,backTo:'/',content:h('div',{class:'workspace stack'},menu(),xs)});
 
 route('/welcome',()=>{
@@ -92,4 +92,32 @@ route('/audit',async()=>{
    block('انتقال فایل‌ها، مشتری‌ها و پیگیری‌های باز',label('از مشاور',from),label('به مسئول جدید',to),action('انتقال پرونده‌ها',()=>{if(confirm('مسئول همهٔ پرونده‌های این مشاور تغییر کند؟'))return save('transfer',{from:from.value,to:to.value})})),
    block('عملکرد مشاوران',h('small',null,'بر اساس حداکثر ۲٬۰۰۰ مشاهدهٔ اخیر دفتر. آستانهٔ هشدار ۳۰ فایل متفاوت در ساعت است.'),stats),
    block(trail('نمایش شماره در وب',log),trail('تغییرات فایل‌ها',changes),trail('رویدادها',activity)));
+});
+
+export function metrics(items){
+ return h('div',{class:'work-metrics'},items.map(([t,v])=>h('div',{class:'work-box work-pad'},t,h('b',null,v))));
+}
+route('/accounts',async()=>{
+ const L=await loadLedger(true),{rows}=await api('GET','/api/accounts');
+ const names={seller:'مشاور فروشنده',buyer:'مشاور خریدار',referrer:'معرف',in:'دریافت از مشتری'};
+ const number=input('شماره قرارداد'),client=pick(L.clients.map(c=>[c.id,c.name||fa(c.no)])),property=pick(L.properties.map(p=>[p.id,fa(p.no)+' · '+(p.neighborhood||p.title||'')]));
+ const [price,fee,cost]=['مبلغ معامله','کمیسیون کل','هزینه جانبی'].map(x=>input(x,'number',0));
+ const shares=['seller','buyer','referrer'].map(key=>({key,agent:pick([['','بدون سهم'],...L.team.filter(x=>x.active).map(x=>[x.id,x.name])]),value:input('سهم','number',0)}));
+ const form=h('details',null,h('summary',null,'＋ قرارداد جدید'),block(number,label('ملک',property),label('مشتری',client),label('ارزش معامله',price),label('کمیسیون کل',fee),label('هزینه جانبی',cost),
+   shares.map(s=>label(names[s.key],h('div',{class:'work-tools'},s.agent,s.value))),
+   action('ثبت قرارداد',()=>save('accounts',{number:number.value,client:client.value,property:property.value,price:+price.value,fee:+fee.value,cost:+cost.value,
+    ...Object.fromEntries(shares.map(s=>[s.key,{value:+s.value.value,agent:s.agent.value}]))}))));
+ const sum=(rows,f)=>rows.reduce((a,x)=>a+f(x),0),paid=(d,k)=>sum(d.payments,x=>x.key===k?x.value:0);
+ const earned=sum(rows,d=>sum(d.shares,s=>s.value)),settled=sum(rows,d=>sum(d.shares,s=>paid(d,s.key)));
+ return page(owner()?'قراردادها و تسویه':'حساب من',h('small',null,'همه مبالغ به تومان · صرفاً ثبت حساب داخلی، بدون انتقال بانکی'),
+   metrics([['قرارداد',fa(rows.length)],['سهم قابل پرداخت',money(earned)],['تسویه‌شده',money(settled)],['طلب',money(earned-settled)]]),
+   owner()&&block('سهم خالص دفتر ‌ '+money(sum(rows,d=>d.officeShare))+' · ماندهٔ وصول ‌ '+money(sum(rows,d=>d.fee-paid(d,'in'))),form),
+   rows.map(d=>{
+    const key=pick(['in',...d.shares.map(s=>s.key)].map(k=>[k,names[k]])),value=input('مبلغ','number'),ref=input('شماره سند واریز');
+    return block(h('strong',null,'قرارداد '+d.number+' · '+date(d.at)),
+      owner()&&[d.title+' · '+money(d.price),'کمیسیون '+money(d.fee)+' · وصول '+money(paid(d,'in')),'هزینه '+money(d.cost)+' · دفتر '+money(d.officeShare)],
+      d.shares.map(s=>h('p',null,names[s.key]+' · '+(L.team.find(x=>x.id===s.agent)?.name||'')+' · '+money(s.value)+' · مانده '+money(s.value-paid(d,s.key)))),
+      d.payments.map(p=>h('small',null,date(p.at)+' · '+names[p.key]+' · '+money(p.value)+' '+(p.ref||''))),
+      owner()&&h('details',null,h('summary',null,'ثبت دریافت یا تسویه'),block(key,value,ref,action('ثبت سند',()=>save('accounts',{id:d.id,key:key.value,value:+value.value,ref:ref.value})))));
+   }));
 });
