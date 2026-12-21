@@ -5,7 +5,7 @@
   "cleanUrls": true,
   "crons": [{"path":"/api/market/sync","schedule":"30 5 * * *"}],
   "rewrites": [{ "source": "/api/:path*", "destination": "/api/index?__path=:path*" }],
-  "functions": { "api/index.js": { "maxDuration": 60, "memory": 1024, "includeFiles": "{models/**,scripts/recognize.cjs,node_modules/{@fugood/node-whisper-linux-x64,@tesseract.js-data/fas,tesseract.js,wasm-feature-detect,is-url,node-fetch,whatwg-url,webidl-conversions,tr46,bmp-js,idb-keyval,regenerator-runtime}/**,node_modules/tesseract.js-core/tesseract-core{,-simd}-lstm.{js,wasm}}", "excludeFiles": "node_modules/@ffmpeg-installer/**" } },
+  "functions": { "api/index.js": { "maxDuration": 60, "memory": 1024, "includeFiles": "{models/**,scripts/recognize.cjs,node_modules/{@fugood,@tesseract.js-data,tesseract.js,wasm-feature*,is-url,node-fetch,whatwg-url,webidl-*,tr46,bmp-js,idb-keyval,regenerator-*}/**,node_modules/tesseract.js-core/*-lstm.{js,wasm}}", "excludeFiles": "node_modules/@ffmpeg-installer/**" } },
   "headers": [
     {
       "source": "/(.*)",
