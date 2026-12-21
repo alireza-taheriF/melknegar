@@ -17,7 +17,7 @@ export const link=(title,path)=>h('a',{class:'btn',href:'#/'+path},title);
 export const money=n=>n.toLocaleString('fa-IR')+' تومان';
 export const owner=()=>state.user.role==='owner'||state.user.staff;
 export const date=n=>new Date(n).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});
-export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),link('تنظیمات','settings'));
+export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),owner()&&link('ویترین','website'),link('تنظیمات','settings'));
 export const page=(title,...xs)=>layout({title,backTo:'/',content:h('div',{class:'workspace stack'},menu(),xs)});
 
 route('/welcome',()=>{
@@ -121,3 +121,73 @@ route('/accounts',async()=>{
       owner()&&h('details',null,h('summary',null,'ثبت دریافت یا تسویه'),block(key,value,ref,action('ثبت سند',()=>save('accounts',{id:d.id,key:key.value,value:+value.value,ref:ref.value})))));
    }));
 });
+
+export function branded(){
+ const host=location.hostname;
+ return !['pelaknegar.ir','www.pelaknegar.ir','localhost','127.0.0.1','[::1]'].includes(host)&&!host.endsWith('.vercel.app')&&!host.endsWith('.openai.com');
+}
+route('/website',async()=>{
+ const L=await loadLedger(true),{site:s={},slug,views,leads,domain}=await api('GET','/api/site');
+ const live=h('input',{type:'checkbox',checked:s.live}),bio=input('معرفی دفتر','text',s.bio),color=input('','color',s.color||'#115744'),phone=input('موبایل عمومی','tel',s.phone);
+ const logo=input('','file');logo.accept='image/png,image/jpeg,image/webp';
+ const staff=L.team.filter(t=>t.active).map(x=>({...x,checked:h('input',{type:'checkbox',checked:s.team?.includes(x.id)})}));
+ const host=input('example.ir'),base=slug?'https://'+slug+'.pelaknegar.ir':'';
+ const prop=pick(L.properties.map(p=>[p.id,fa(p.no)+' · '+(p.title||p.neighborhood||'')]));
+ const info=input('توضیح عمومی بدون مشخصات مالک'),point=input('مختصات تقریبی مثل 36.3,59.6'),image=h('input',{type:'checkbox'});
+ const publish=h('input',{type:'checkbox'});
+ prop.onchange=()=>{
+   const pc=L.properties.find(p=>p.id===prop.value)?.publicCard;
+   publish.checked=!!pc;image.checked=!!pc?.image;point.value=pc?.point?.join(',')||'';info.value=pc?.summary||'';
+ };prop.onchange();
+ return page('ویترین دفتر',metrics([['بازدید صفحه',fa(views)],['درخواست دریافتی',fa(leads)]]),
+   block(slug?h('a',{href:base,target:'_blank',rel:'noopener'},base):link('خرید نشانی در تنظیمات','settings'),
+    label('نمایش عمومی سایت',live),bio,phone,label('رنگ دفتر',color),label('لوگوی جدید',logo),'نام مشاوران منتخب و لینک اختصاصی آن‌ها عمومی می‌شود.',
+    staff.map(x=>h('div',{class:'work-row'},h('label',null,x.checked,' ',x.name),base&&x.checked.checked&&h('a',{href:base+'/#/showroom?agent='+x.id},'لینک مشاور'))),
+    action('ذخیره تنظیمات سایت',async()=>{
+      let data;
+      if(logo.files[0]){
+        const {downscale,fileToBase64}=await import('./capture.js');
+        data='data:image/jpeg;base64,'+await fileToBase64((await downscale(logo.files[0],250)).blob);
+      }
+      return save('site',{bio:bio.value,live:live.checked,phone:phone.value,color:color.value,team:staff.filter(x=>x.checked.checked).map(x=>x.id),logo:data});
+    })),
+   L.properties.length?block('انتخاب فایل برای انتشار',prop,info,point,h('label',null,image,' انتشار عکس فعلی ملک'),h('label',null,publish,' انتشار مشخصات عمومی و قیمت'),
+    action('ذخیره وضعیت فایل',()=>save('site',{property:prop.value,publish:publish.checked,image:image.checked,point:point.value,summary:info.value}))):link('ثبت ملک','files/new'),
+   slug&&block('دامنهٔ شخصی',domain||'', 'دامنه را به پروژه در ورسل متصل کنید. برای اثبات مالکیت، رکورد TXT با نام ‎_pelaknegar‎ و مقدار زیر بسازید.',h('code',null,state.user.tenantId),host,action('بررسی مالکیت',()=>save('site',{domain:host.value}))));
+});
+route('/showroom',async({query})=>{
+ let data;
+ try{data=await api('GET','/api/showroom')}catch{return block('ویترین فعالی در این نشانی وجود ندارد.',link('ورود اعضای دفتر','login'))}
+ const {name,team,bio,phone,color,logo,cards}=data;
+ document.title=name+' | املاک و درخواست بازدید';
+ document.querySelector('meta[name=description]').content=bio||name;
+ api('POST','/api/showroom',{view:true}).catch(()=>{});
+ const q=input('جست‌وجوی محله'),max=input('سقف قیمت فروش','number'),list=h('div',{class:'grid2'}),form=h('div',{class:'stack'});
+ const agent=pick([['','مدیر دفتر'],...team.map(x=>[x.id,x.name])]);
+ if(team.some(x=>x.id===query.get('agent')))agent.value=query.get('agent');
+ function contact(c){
+   const customer=input('نام شما'),mobile=input('موبایل','tel'),note=input('شرح درخواست'),due=input('','datetime-local');
+   const kind=pick(c?[['visit','درخواست بازدید فایل '+fa(c.no)]]:[['buy','خرید ملک'],['sell','فروش ملک']]);
+   form.replaceChildren(block(kind,customer,mobile,label('ارجاع به',agent),note,c&&label('زمان پیشنهادی · پس از تماس دفتر قطعی می‌شود',due),
+    action('ارسال به '+name,async()=>{
+      await api('POST','/api/showroom',{kind:kind.value,no:c?.no,name:customer.value,phone:mobile.value,note:note.value,due:new Date(due.value).getTime(),agent:agent.value});
+      form.replaceChildren('درخواست برای دفتر ارسال شد.');
+    })));
+   form.scrollIntoView({block:'center'});
+ }
+ function draw(){
+  const nodes=cards.filter(x=>(x.neighborhood||'').includes(q.value)&&(!max.value||x.price&&x.price<=+max.value)).map(c=>{
+    const cover=h('div',{class:'sitepic'});
+    if(c.image)api('GET','/api/showroom/'+c.no).then(({photo})=>{if(photo)cover.append(h('img',{src:photo,alt:c.neighborhood||name}),h('b',null,name))}).catch(()=>{});
+    return block(cover,h('strong',null,(c.neighborhood||'ملک')+' ‌ '+(c.area?fa(c.area)+' متر':'')+' · '+fa(c.no)),c.summary,
+     c.deal==='rent'?'ودیعه '+money(c.deposit||0)+' · اجاره '+money(c.rent||0):c.price?money(c.price):'قیمت توافقی',
+     c.point&&h('a',{target:'_blank',rel:'noopener',href:'https://www.openstreetmap.org/?mlat='+c.point[0]+'&mlon='+c.point[1]},'موقعیت تقریبی روی نقشه'),
+     action('درخواست بازدید',()=>contact(c)));
+  });
+  list.replaceChildren(...nodes);if(!nodes.length)list.append('ملکی با این مشخصات پیدا نشد.');
+ }
+ q.oninput=max.oninput=draw;draw();
+ return h('main',{class:'container stack workspace',style:{paddingBlock:'32px','--tint':color}},h('div',{class:'work-head',style:{background:color}},
+   logo&&h('img',{src:logo,style:{width:'72px',height:'72px',borderRadius:'50%'},alt:name}),h('h1',null,name),h('a',{href:'#/login',style:{color:'white'}},'ورود اعضا')),
+   bio,phone&&h('a',{href:'tel:'+phone},fa(phone)),action('ثبت درخواست خرید یا فروش',()=>contact()),form,h('div',{class:'work-tools'},q,max),list);
+},{public:true});

@@ -62,8 +62,8 @@ export async function render() {
   const seq = ++renderSeq;
   const { path, query } = parseHash();
   if(path==='/'&&!state.user){
-    const branded=location.hostname.endsWith('.pelaknegar.ir')&&location.hostname!=='www.pelaknegar.ir';
-    if(branded)return go('/login',{replace:true});
+    const {branded}=await import('./views/desk.js');
+    if(branded())return go('/showroom',{replace:true});
     const node=await routes.find(r=>r.re.test('/welcome')).view({});
     if(seq===renderSeq)clear(app,node);
     return;

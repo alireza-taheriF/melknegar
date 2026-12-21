@@ -748,3 +748,5 @@ button.card:hover { background: var(--surface-2); }
 .intro .hero-pn{padding:38px 0 54px}.intro h1{font-size:clamp(42px,11vw,60px)}.intro .pitch p{font-size:16px}
 .photo-pn{height:340px}.ticket{right:12px;bottom:12px;width:235px;padding:13px}.intro section{padding-block:44px}.intro .duo article{padding:14px}.intro .calc{padding:18px}.intro .pair{gap:12px}.intro .pitch .ink{font-size:14px;padding:12px 16px}}
 @media(max-width:850px){.intro header .frame nav{display:none}.intro .frame .pair{gap:10px}.intro header .frame .seal{gap:6px}.intro header .frame .pair{flex-wrap:nowrap;white-space:nowrap}}
+.sitepic{position:relative}.sitepic b{position:absolute;bottom:15px;left:15px;background:#0009;padding:5px 12px;color:white}
+.workspace .work-tools a.btn{min-height:37px;font-size:13px;border-radius:8px;white-space:nowrap;display:inline-flex;width:auto}

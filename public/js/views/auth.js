@@ -26,7 +26,7 @@ function authShell(formCard, below,portal) {
 
 for(const portal of ['agency','builder'])route(portal==='builder'?'/login/builder':'/login', async () => {
   const builder=portal==='builder';
-  const branded=location.hostname.endsWith('.pelaknegar.ir')&&location.hostname!=='www.pelaknegar.ir';
+  const branded=(await import('./desk.js')).branded();
   if(branded&&builder)return h('a',{href:'#/login'},'ورود به آژانس');
   let brand;
   if(branded){

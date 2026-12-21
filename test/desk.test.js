@@ -33,3 +33,9 @@ test('commission splits, insufficient cash, duplicate payments and overpayments'
  assert.throws(()=>add(row));add({...row,key:'in',ref:'a'});add(row);
  assert.throws(()=>add(row));assert.throws(()=>add({...row,ref:'b'}));
 });
+import {published} from '../lib/sites.js';
+test('public cards require opt in and never expose private fields',()=>{
+ const x={id:'p',no:1,status:'active',ownerPhone:'secret',notes:'secret',publicCard:{summary:'yes'}};
+ const cards=published({properties:[x,{...x,exclusive:true},{...x,deleted:true},{...x,publicCard:null},{...x,status:'sold'}]});
+ assert.equal(cards.length,1);assert.ok(!JSON.stringify(cards).includes('secret'));
+});
