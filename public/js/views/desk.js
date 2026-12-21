@@ -17,7 +17,7 @@ export const link=(title,path)=>h('a',{class:'btn',href:'#/'+path},title);
 export const money=n=>n.toLocaleString('fa-IR')+' تومان';
 export const owner=()=>state.user.role==='owner'||state.user.staff;
 export const date=n=>new Date(n).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});
-export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),owner()&&link('ویترین','website'),link('تنظیمات','settings'));
+export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),owner()&&link('تحلیل فروش','insights'),owner()&&link('ویترین','website'),link('تنظیمات','settings'));
 export const page=(title,...xs)=>layout({title,backTo:'/',content:h('div',{class:'workspace stack'},menu(),xs)});
 
 route('/welcome',()=>{
@@ -192,3 +192,41 @@ route('/showroom',async({query})=>{
    logo&&h('img',{src:logo,style:{width:'72px',height:'72px',borderRadius:'50%'},alt:name}),h('h1',null,name),h('a',{href:'#/login',style:{color:'white'}},'ورود اعضا')),
    bio,phone&&h('a',{href:'tel:'+phone},fa(phone)),action('ثبت درخواست خرید یا فروش',()=>contact()),form,h('div',{class:'work-tools'},q,max),list);
 },{public:true});
+
+function salesFlow(flow){
+  const svg=h('svg',{viewBox:'0 0 640 220',role:'img','aria-label':'مسیر مشتریان '+flow.join('، ')});
+  const height=n=>130*n/flow[0];
+  const names=['مشتری','تماس','بازدید','قرارداد'];
+  flow.forEach((n,i)=>{
+    const x=570-i*165;
+    const text=(y,label)=>h('text',{svg:true,x,y,'text-anchor':'middle',fill:'currentColor','font-size':18},label);
+    svg.append(text(22,names[i]+' '+fa(n)),h('rect',{svg:true,x:x-5,y:38,width:10,height:height(n),fill:'#148771'}));
+    if(i===3)return;
+    const next=flow[i+1];
+    for(const [count,start,drop,color] of [[next,0,0,'#1aaa9066'],[n-next,height(next),20,'#db984644']]){
+      if(!count)continue;
+      const y=38+start;
+      svg.append(h('path',{svg:true,d:'M'+(x-5)+' '+(y+height(count)/2)+' c-75 0 -80 '+drop+' -155 '+drop,fill:'none',stroke:color,'stroke-width':height(count)}));
+    }
+    svg.append(text(211,'توقف '+fa(n-next)));
+  });
+  return svg;
+}
+route('/insights',async()=>{
+ const r=await api('GET','/api/insights');
+ const sections=[
+   block(h('b',null,'چه کسی پیگیری می‌خواهد؟'),fa(r.late)+' قرار عقب‌افتاده · '+fa(r.cold.length)+' مشتری فعال بدون تماس یا بازدید ثبت‌شده در ۷ روز اخیر',link('تقویم','calendar'),r.cold.slice(0,30).map(c=>link((c.name||'بدون نام')+' · '+fa(c.days)+' روز','clients/'+c.id))),
+   block(h('b',null,'برای فایل‌های تازه به چه کسی زنگ بزنم؟'),'بهترین تطبیق با امتیاز ۸۰ به بالا برای ۲۰ فایل آخر هفتهٔ اخیر، بر اساس معیارهای ثبت‌شده',
+     r.matches.length?r.matches.map(m=>block(fa(m.score)+'٪ · '+fa(m.reasons.join(' · ')),link('ملک','files/'+m.property),link(m.name||'مشتری','clients/'+m.client))):'فعلاً تطبیقی پیدا نشد.'),
+   block(h('b',null,'کدام فایل‌ها ارزان‌ترند؟'),'قیمت هر متر بیش از ۱۰٪ پایین‌تر از میانهٔ فایل‌های فروش فعال همین دفتر در محله، نوع و بازهٔ ۲۵ متری یکسان. حداقل چهار نمونه لازم است. سن و کیفیت بنا را جدا بررسی کنید.',
+     r.cheap.length?r.cheap.map(p=>link(p.hood+' · '+fa(p.discount)+'٪ پایین‌تر در '+fa(p.n)+' فایل','files/'+p.id)):'نمونهٔ واجد شرایط نداریم.'),
+   block(h('b',null,'عملکرد مسئول فعلی مشتری‌ها'),r.agents.map(a=>block(a.name,metrics([['مشتری',fa(a.count)],['تلاش تماس',fa(a.calls)],['تبدیل به قرارداد',fa(Math.round(a.sold/a.count*100))+'٪'],['میانگین ساعت تا اولین تلاش',a.hours===null?'—':fa(a.hours)]]))))
+ ];
+ const answer=h('div',null,sections[0]),question=input('مثلاً کدام فایل ارزان است؟');
+ function ask(i){answer.replaceChildren(sections[i]||'دربارهٔ پیگیری، تطبیق، قیمت یا عملکرد مشاور بپرسید.')}
+ return page('تحلیل فروش',metrics(r.months.map((m,i)=>[i?'۳۰ روز قبل':'۳۰ روز اخیر',fa(m.count)+' قرارداد · '+money(m.fees)+' کمیسیون'])),
+   block(h('b',null,'مسیر فروش · مشتریان یکتا'),r.flow[0]?salesFlow(r.flow):'هنوز مشتری ندارید.',
+   'فقط مراحل ثبت‌شده به ترتیب شمارش می‌شوند. تماس یعنی تلاش ثبت‌شده در تقویم یا سوابق باز کردن فایل (حداکثر ۲۰۰۰ بازدید اخیر). توقف یعنی مرحلهٔ بعد ثبت نشده است.'),
+   block('دستیار دفتر · گزارش خلاصه در گفت‌وگوی خصوصی ربات با /report',question,action('پرسش',()=>ask([/پیگیر|عقب|فراموش/,/زنگ|تطبیق|تازه/,/قیمت|ارزان/,/مشاور|عملکرد/].findIndex(x=>x.test(question.value)))),
+    h('div',{class:'work-tools'},['پیگیری','تطبیق '+fa(r.matches.length),'قیمت','مشاوران'].map((x,i)=>action(x,()=>ask(i),'btn')))),answer);
+});
