@@ -17,7 +17,7 @@ export const link=(title,path)=>h('a',{class:'btn',href:'#/'+path},title);
 export const money=n=>n.toLocaleString('fa-IR')+' تومان';
 export const owner=()=>state.user.role==='owner'||state.user.staff;
 export const date=n=>new Date(n).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});
-export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),owner()&&link('تحلیل فروش','insights'),owner()&&link('ویترین','website'),link('تنظیمات','settings'));
+export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),owner()&&link('تحلیل فروش','insights'),owner()&&link('شبکه همکاری','network'),owner()&&link('ویترین','website'),link('تنظیمات','settings'));
 export const page=(title,...xs)=>layout({title,backTo:'/',content:h('div',{class:'workspace stack'},menu(),xs)});
 
 route('/welcome',()=>{
@@ -229,4 +229,30 @@ route('/insights',async()=>{
    'فقط مراحل ثبت‌شده به ترتیب شمارش می‌شوند. تماس یعنی تلاش ثبت‌شده در تقویم یا سوابق باز کردن فایل (حداکثر ۲۰۰۰ بازدید اخیر). توقف یعنی مرحلهٔ بعد ثبت نشده است.'),
    block('دستیار دفتر · گزارش خلاصه در گفت‌وگوی خصوصی ربات با /report',question,action('پرسش',()=>ask([/پیگیر|عقب|فراموش/,/زنگ|تطبیق|تازه/,/قیمت|ارزان/,/مشاور|عملکرد/].findIndex(x=>x.test(question.value)))),
     h('div',{class:'work-tools'},['پیگیری','تطبیق '+fa(r.matches.length),'قیمت','مشاوران'].map((x,i)=>action(x,()=>ask(i),'btn')))),answer);
+});
+
+route('/network',async()=>{
+ const {options,rows,builder}=await api('GET','/api/network');
+ const phone=input('موبایل کاری','tel'),source=pick(options),area=input('متراژ','number'),price=input('قیمت کل به تومان','number'),hood=input('فقط محله');
+ const consent=input('','checkbox');
+ const post=data=>save('network',{...data,phone:phone.value,consent:consent.checked});
+ const states={pending:'در انتظار',accepted:'پذیرفته شده',rejected:'رد شده',done:'پایان همکاری',cancelled:'لغو شده'};
+ const cards=rows.map(r=>{
+   const unit=r.unit,share=input('سهم درخواستی خودم از کمیسیون، درصد','number');
+   const send=(action,bid,rating)=>post({id:r.id,action,bid,rating,share:+share.value});
+   return block(h('b',null,(r.own?'انتشار من':'همکاری')+' · '+(r.builder?'سازنده':'آژانس')+' · '+date(r.at)),
+     unit?[unit.neighborhood,fa(unit.area)+' متر',money(unit.price),unit.deal==='presale'?'پیش‌فروش':'فروش'].join(' · '):'فایل از دسترس خارج شده',
+     r.matches>0&&fa(r.matches)+' مشتری سازگار در دفتر شما',
+     r.bids.map(b=>block(fa(b.share)+'٪ سهم آژانس همکار · '+states[b.status]+' · '+date(b.at),
+       b.contact&&h('a',{href:'tel:'+b.contact},'شماره کاری '+b.contact),
+       r.own&&!r.closed&&b.status==='pending'&&[action('پذیرش و تبادل شماره کاری',()=>{if(confirm('فقط همین پیشنهاد پذیرفته شود؟'))return send('accept',b.id)}),action('رد',()=>send('reject',b.id),'btn')],
+       r.own&&b.status==='accepted'&&action('اتمام همکاری',()=>send('finish',b.id)),
+       b.rating?'امتیاز '+fa(b.rating)+' از ۵':!r.own&&b.status==='done'&&h('div',{class:'work-tools'},'امتیاز شما',[1,2,3,4,5].map(n=>action(fa(n),()=>send('rate',b.id,n),'btn'))))),
+     r.closed&&(!r.own||r.unit)?'بسته':r.own?action('لغو انتشار',()=>send('withdraw'),'btn'):!r.bids.length&&[share,action('ارسال پیشنهاد با شماره کاری بالا',()=>send('bid'))]);
+ });
+ return layout({title:'شبکه همکاری',backTo:builder?'/build':'/office',content:h('div',{class:'workspace stack'},!builder&&menu(),
+  block('فقط مدیران آژانس‌ها خلاصهٔ ملک را می‌بینند. شماره‌های کاری بعد از پذیرش ردوبدل می‌شوند. اطلاعات شخصی در محله ننویسید.',phone,
+    h('label',null,consent,' اجازهٔ انتشار خلاصه و تبادل شماره کاری را دارم.'),
+    options.length?h('details',null,h('summary',null,builder?'معرفی واحد پیش‌فروش':'انتشار ملک غیرانحصاری'),h('div',{class:'stack'},source,builder&&[hood,area,price],action('انتشار در شبکه',()=>post({action:'publish',source:source.value,area:+area.value,price:+price.value,neighborhood:hood.value})))):'برای انتشار، پروژه یا ملک فروش فعال با قیمت و متراژ لازم است.'),
+  cards.length?cards:'هنوز موردی منتشر نشده است.')});
 });

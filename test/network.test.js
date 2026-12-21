@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {snapshot,transition,display} from '../lib/network.js';
+test('network limits contacts to an accepted pair and excludes exclusive properties',()=>{
+ const row={tenant:'a',source:'p',phone:'09120000000',bids:[]};
+ const p={id:'p',deal:'sale',area:80,price:200,status:'active',ownerPhone:'secret',address:'secret'};
+ const t={properties:{p}},unit=snapshot(t,row);
+ assert.ok(!JSON.stringify(unit).includes('secret'));
+ transition(row,'b',{action:'bid',phone:'09121111111',consent:true,share:40},unit);
+ const bid=row.bids[0].id;
+ assert.equal(display(row,'a',unit,[]).bids[0].contact,undefined);
+ assert.throws(()=>transition(row,'c',{action:'accept',bid},unit));
+ transition(row,'a',{action:'accept',bid},unit);
+ assert.equal(display(row,'b',unit,[]).bids[0].contact,row.phone);
+ assert.equal(display(row,'c',unit,[]),null);
+ row.unit=unit;
+ p.price++;
+ assert.equal(snapshot(t,row),null);
+ p.price--;
+ p.exclusive=true;
+ assert.equal(snapshot(t,row),null);
+ assert.equal(display(row,'b',null,[]),null);
+ transition(row,'a',{action:'withdraw'},false);
+ assert.equal(display(row,'a',unit,[]).bids[0].contact,undefined);
+});

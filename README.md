@@ -61,3 +61,25 @@ npm test
 
 ## پردازش رسانه
 در محیط Linux x64 پس از `npm ci` یک بار `node scripts/prepare-media.js` اجرا کنید. بیلد ورسل این مرحله را انجام می‌دهد. Whisper.cpp با مدل چندزبانهٔ Small Q5 و Tesseract با زبان فارسی داخل سرور اجرا می‌شوند. FFmpeg صدای ورودی را به PCM تبدیل می‌کند. سقف ویس یک دقیقه است. مصرف پردازنده، ترافیک و فضای اجرای میزبان مشمول محدودیت‌های سرویس است. مدل ممکن است نام‌ها و عددها را اشتباه تشخیص دهد. برای OCR از متن چاپی واضح استفاده کنید. تنها در صورت انتخاب صریح `MEDIA_PROVIDER=cloud` و وجود دسترسی هوش مصنوعی، صدا و عکس از سرویس ابری قبلی استفاده می‌کنند. تحلیل هوشمند متن و مصالح تنظیمات مستقل قبلی خود را دارند.
+
+## نسخهٔ ۲ و راه‌اندازی فروش
+
+- نشانی اصلی برای مهمان صفحهٔ معرفی است. دموها از بخش امکانات در دسترس‌اند. مدیر آژانس بعد از ورود به دفتر می‌رود. سازنده فقط پروژه‌های خودش و فرم معرفی واحد به آژانس‌ها را می‌بیند.
+- در مدیریت پلتفرم ← تعرفه و کارت مقصد، مدیرکل ابتدا مبلغ‌ها را به تومان ذخیره و سپس خلاصهٔ ذخیره‌شده را تأیید می‌کند. صفر فروش آن مورد را می‌بندد. هر رسید را مستقل با گردش کارت تطبیق دهید. سفارش در انتظار با مبلغ زمان ثبت بررسی می‌شود.
+- ظرفیت پایه دو مشاور است. آزمایش یک‌باره ۳۰ روز ظرفیت را به پنج می‌رساند. بسته‌ها ۳ یا ۱۳ صندلی موقت اضافه می‌کنند. صندلی دائمی جداست. بعد از انقضا حساب قبلی قطع نمی‌شود و ظرفیت برای افزودن مشاور جدید کنترل می‌شود. ارتقا بلافاصله انجام می‌شود و روزهای باقی‌مانده حفظ می‌شوند.
+- گزارش تماس از رویدادهای ثبت‌شده است. نتیجهٔ واقعی تماس تلفنی به ثبت مشاور نیاز دارد. مدیر متصل می‌تواند در گفت‌وگوی خصوصی ربات دستور `/report` را بفرستد.
+- شبکه برای پایلوت کوچک است. هنگام نمایش هر دفتر مبدأ دوباره بررسی می‌شود. با رشد شبکه باید خواندن اسناد مبدأ، زمان پاسخ، هزینهٔ ذخیره و محدودیت حجم سند مشترک ارزیابی شود. تغییر مشخصات منتشرشده، فایل را تا لغو و انتشار مجدد پنهان می‌کند. توافق کمیسیون و تسویه با خود طرفین است.
+
+### برنامهٔ پایلوت فروش در مشهد
+
+۱. ده آژانس داوطلب از دفترهای کوچک و تیمی انتخاب کنید. با اجازهٔ مدیر، تعداد پیگیری‌های عقب‌افتاده و زمان آماده‌کردن گزارش را در شروع ثبت کنید. برای نمایش اولیه از اطلاعات دمو استفاده کنید.
+۲. جلسهٔ ۱۵ دقیقه‌ای را با سؤال «از کجا می‌فهمید کدام مشتری این هفته تماس نگرفته؟» شروع کنید. یک ملک، یک مشتری، یک قرار و یک تسویه را نشان دهید. سپس مدیر دو مشاور اضافه کند.
+۳. روز سوم تعداد دفترهای دارای فایل، مشتری و قرار واقعی را بسنجید. روز هفتم با مدیر گزارش و مشکلات را مرور کنید. روز بیست‌وپنجم ظرفیت لازم را بپرسید و در صورت نیاز تعرفهٔ تأییدشده و روش ثبت رسید را نشان دهید.
+۴. روز سی‌ام نرخ فعال‌سازی، بازگشت هفتگی، خرید تأییدشده و معرفی موفق را هر کدام با مخرج مشخص ثبت کنید. پیش از گسترش فروش، دلیل ریزش هر دفتر را بپرسید. برای همکاری با سازندگان از فرم شبکه استفاده کنید. نقل‌قول و نام مشتری فقط با رضایت منتشر شود.
+
+### Offline staging for PostgreSQL
+
+Keep the existing backend active. During a coordinated write freeze (including bot writes), run
+`node scripts/export-postgres.js /secure/new-snapshot.sql` with the existing private Blob or local storage configuration. Redis is rejected. Keep the original root key in a separate secret store, including when derived from the Blob token. The export validates users, platform and present tenant documents and copies every opaque encrypted JSON file, including images and unknown keys. It requires memory proportional to the snapshot. Confirm the document inventory separately and record the printed SHA-256. Store backups outside Git.
+
+Restore only in a fresh staging database with `psql -X -v ON_ERROR_STOP=1 -f /secure/new-snapshot.sql`. Compare counts and encrypted envelopes with the source, then verify decryption for known logical keys. The SQL creates a new table and aborts on collisions. A future adapter must read by opaque name, insert on first write and implement CAS using `UPDATE pelak_documents SET envelope=$1, revision=revision+1 WHERE name=$2 AND revision=$3 RETURNING revision`. Retry conflicts as in lib/store.js. Validate concurrent edits, permissions, sessions, receipts and restore before switching traffic. Keep writes frozen during final sync and smoke checks. Roll back to the original store before reopening writes if verification fails. No live adapter or database cutover is enabled.

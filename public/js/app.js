@@ -76,7 +76,7 @@ export async function render() {
   if(state.user&&!state.user.staff&&!r.opts.public){
     const builder=state.user.profile==='builder';
     const build=path==='/build'||path.startsWith('/build/');
-    if(builder&&!build&&!['/password','/settings'].includes(path))return go('/build',{replace:true});
+    if(builder&&!build&&!['/password','/settings','/network'].includes(path))return go('/build',{replace:true});
     if(!builder&&build)return go('/',{replace:true});
   }
   if (r.opts.staff && !state.user?.staff) return go('/', { replace: true });

@@ -43,6 +43,7 @@ route('/build',async()=>{
   const {projects}=await api('GET','/api/projects');
   const name=field('نام پروژه'),city=field('شهر'),area=field('زیربنای کل به متر مربع','number');
   return layout({title:'دفتر سازنده',backTo:'/',content:stack(
+    !demo&&h('a',{class:'btn',href:'#/network'},'همکاری با آژانس‌ها'),
     projects.map(p=>button(p.name+' • '+p.city,()=>go('/build/'+p.id))),
     card('پروژه جدید',form('ایجاد پروژه',[name,city,area],async()=>{
       const r=await post({action:'create',name:val(name),city:val(city),area:num(area)});
