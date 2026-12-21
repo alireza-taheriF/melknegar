@@ -1,3 +1,4 @@
+import {menu} from './desk.js';
 import { h,api,fa,errorToast,toast } from '../core.js';
 import { route,layout,loadLedger,invalidate,render,go } from '../app.js';
 import {fileToBase64,downscale} from './capture.js';
@@ -19,7 +20,7 @@ function workspace({route,layout,api,go,demo=false}){
 route('/office',async()=>{
   const L=demo?await api('GET','/api/ledger'):await loadLedger(true);
   const {visits}=await api('GET','/api/visits');
-  return layout({title:'مدیریت آژانس',backTo:'/',content:office(L,visits,api,demo,invalidate,demo?null:await inboxPanel())});
+  return layout({title:'مدیریت آژانس',backTo:'/',content:stack(!demo&&menu(),office(L,visits,api,demo,invalidate,demo?null:await inboxPanel()))});
 });
 
 const field=(label,type='text',value='',optional=false)=>h('label',{class:'stack'},label,

@@ -61,6 +61,13 @@ function currentRoute() {
 export async function render() {
   const seq = ++renderSeq;
   const { path, query } = parseHash();
+  if(path==='/'&&!state.user){
+    const branded=location.hostname.endsWith('.pelaknegar.ir')&&location.hostname!=='www.pelaknegar.ir';
+    if(branded)return go('/login',{replace:true});
+    const node=await routes.find(r=>r.re.test('/welcome')).view({});
+    if(seq===renderSeq)clear(app,node);
+    return;
+  }
   const match = currentRoute();
   if (!match) return go('/', { replace: true });
   const { r, params } = match;
@@ -118,6 +125,7 @@ export function layout({ title, content, active, backTo, actions = [], brand = f
       : [
           h('button', { class: 'btn primary block side-cta', on: { click: openCapture } }, icon('plus'), 'ثبت سریع فایل'),
           state.user?.role==='owner' ? h('button',{class:['side-link',isActive('/office')&&'active'],on:{click:()=>go('/office')}},icon('building'),'مدیریت آژانس'):null,
+          h('button',{class:'side-link',on:{click:()=>go('/calendar')}},icon('users'),'تقویم پیگیری'),
           ...NAV.filter((n) => !n.fab).map((n) => h('button', { class: ['side-link', isActive(n.path) && 'active'], on: { click: () => go(n.path) } }, icon(n.icon), n.label)),
           h('button', { class: ['side-link', isActive('/settings') && 'active'], on: { click: () => go('/settings') } }, icon('settings'), 'تنظیمات'),
           state.user?.staff ? h('button', { class: ['side-link', isActive('/admin') && 'active'], on: { click: () => go('/admin') } }, icon('shield'), 'پنل مدیریت') : null,
@@ -178,7 +186,7 @@ async function boot() {
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
 
-  await Promise.all([import('./views/work.js'), import('./views/auth.js'), import('./views/home.js'), import('./views/properties.js'), import('./views/clients.js'), import('./views/services.js'), import('./views/settings.js'), import('./views/admin.js'), import('./views/public.js')]);
+  await Promise.all([import('./views/desk.js'),import('./views/work.js'), import('./views/auth.js'), import('./views/home.js'), import('./views/properties.js'), import('./views/clients.js'), import('./views/services.js'), import('./views/settings.js'), import('./views/admin.js'), import('./views/public.js')]);
   try {
     const me = await api('GET', '/api/auth/me');
     state.user = me.user;

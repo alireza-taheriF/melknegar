@@ -59,7 +59,7 @@ route('/clients', async ({ query }) => {
     h('div', { class: 'searchbar' }, icon('search'), h('input', { class: 'input', type: 'search', placeholder: 'نام، موبایل، محله...', value: q, on: { input: (e) => { q = e.target.value; apply(); } } })),
     h('div', { class: 'row spread', style: { margin: '12px 0' } }, chips, h('button', { class: 'btn sm ghost', on: { click: () => go('/clients/new') } }, icon('plus'), 'مشتری جدید')),
     listEl);
-  return layout({ title: 'مشتری‌ها', content, active: '/clients' });
+  return layout({ title: 'مشتری‌ها', content:h('div',{class:'stack'},h('a',{class:'btn',href:'#/calendar'},'تقویم پیگیری'),content), active: '/clients' });
 });
 
 route('/clients/new', async () => {
@@ -116,7 +116,7 @@ route('/clients/:id', async ({ params }) => {
         if (!(await confirmDialog('حذف مشتری', 'این مشتری حذف می‌شود. ادامه می‌دهید؟', { ok: 'حذف', danger: true }))) return;
         try { await api('DELETE', '/api/clients/' + c.id); invalidate(); toast('حذف شد'); go('/clients'); } catch (e) { errorToast(e); }
       } } }, icon('trash'), 'حذف')));
-  return layout({ title: c.name || 'مشتری', content, backTo: '/clients', active: '/clients' });
+  return layout({ title: c.name || 'مشتری', content:h('div',{class:'stack'},h('a',{class:'btn',href:'#/calendar?client='+c.id},'برنامه و سابقهٔ پیگیری'),content), backTo: '/clients', active: '/clients' });
 });
 
 export function clientFields(c = {}) {
