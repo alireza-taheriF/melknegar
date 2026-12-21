@@ -28,3 +28,23 @@ test('release uses one version for all entry points and caches the whole module 
     assert.equal(bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20),icon.sizes);
   }
 });
+
+test('main domain delivers visible HTML and separates sign-in from legacy landing links',()=>{
+  const html=readFileSync('public/index.html','utf8');
+  assert.doesNotMatch(html,/<template/);
+  assert.match(html,/<main id="intro" class="intro">/);
+  assert.match(html,/<header>[^]*href="#\/signin"[^]*href="#\/signup"[^]*<\/header>/);
+  for(const path of ['demo/office','demo/build/sample','signup?portal=builder'])assert.ok(html.includes('href="#/'+path+'"'));
+  const theme=readFileSync('public/js/theme.js','utf8');
+  for(const [hostname,hash,landing] of [
+    ['pelaknegar.ir','',true],['www.pelaknegar.ir','#/login',true],
+    ['pelaknegar.ir','#/signin',false],['pelaknegar.ir','#/login/builder',false],
+    ['shahed.pelaknegar.ir','',false],['agency.example','',false]
+  ]){
+    const attrs={};
+    vm.runInNewContext(theme,{window:{},location:{hostname,hash},document:{
+      documentElement:{setAttribute:(key,value)=>attrs[key]=value},querySelector:()=>null
+    }});
+    assert.equal(!('data-app-entry' in attrs),landing,hostname+hash);
+  }
+});

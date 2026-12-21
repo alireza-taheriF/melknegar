@@ -751,3 +751,11 @@ button.card:hover { background: var(--surface-2); }
 .sitepic{position:relative}.sitepic b{position:absolute;bottom:15px;left:15px;background:#0009;padding:5px 12px;color:white}
 .workspace .work-tools a.btn{min-height:37px;font-size:13px;border-radius:8px;white-space:nowrap;display:inline-flex;width:auto}
 @media print{body:has(>#print-order)>:not(#print-order){display:none!important}}
+
+/* The public introduction is the document's default content. */
+html:not([data-app-entry]) #app>.boot,html[data-app-entry] #app>#intro{display:none}
+.intro .role-preview{display:inline-flex;background:#e6eee7;border-radius:14px;padding:4px;gap:3px}
+.intro .role-preview button{padding:9px 18px;font-size:15px;border-radius:11px;color:#23483f}
+.intro .role-preview button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #14362918;color:var(--teal)}
+.intro .try-demo{color:var(--teal);font-weight:750}
+@media(max-width:420px){.intro .pitch .ink{font-size:15px;padding:13px 15px}.intro .try-demo{font-size:14px}}

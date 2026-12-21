@@ -61,10 +61,10 @@ route('/settings', async () => {
         if (!(await confirmDialog('خروج از همه دستگاه‌ها', 'همه نشست‌ها (از جمله همین دستگاه) بسته می‌شوند.'))) return;
         await api('POST', '/api/auth/logout-all').catch(() => {});
         state.user = null;
-        go('/login');
+        state.ledger=null; go('/',{replace:true});
       } } }, h('div', { class: 'grow strong small' }, 'خروج از همه دستگاه‌ها'), icon('chevron'))),
 
-    h('button', { class: 'btn danger block', on: { click: async () => { await api('POST', '/api/auth/logout').catch(() => {}); state.user = null; state.ledger = null; go('/login'); } } }, icon('logout'), 'خروج از حساب'),
+    h('button', { class: 'btn danger block', on: { click: async () => { await api('POST', '/api/auth/logout').catch(() => {}); state.user = null; state.ledger = null; go('/',{replace:true}); } } }, icon('logout'), 'خروج از حساب'),
     h('div', { class: 'center tiny muted' }, 'پلاک‌نگار ', versionBadge()));
   return layout({ title: 'تنظیمات', content, backTo: u.staff && !u.tenantId ? null : '/', active: '/settings' });
 });

@@ -61,17 +61,17 @@ function currentRoute() {
 export async function render() {
   const seq = ++renderSeq;
   const { path, query } = parseHash();
-  if(path==='/'&&!state.user){
+  if(path==='/'&&(!state.user||(!location.hash&&window.pnMainSite))){
     const {branded}=await import('./views/desk.js');
     if(branded())return go('/showroom',{replace:true});
     const node=await routes.find(r=>r.re.test('/welcome')).view({});
-    if(seq===renderSeq)clear(app,node);
+    if(seq===renderSeq){clear(app,node);window.scrollTo(0,0);}
     return;
   }
   const match = currentRoute();
   if (!match) return go('/', { replace: true });
   const { r, params } = match;
-  if (!r.opts.public && !state.user) return go('/login', { replace: true });
+  if (!r.opts.public && !state.user) return go(window.pnMainSite?'/':'/signin', { replace: true });
   if (state.user?.mustChange && !r.opts.public && path !== '/password') return go('/password', { replace: true });
   if(state.user&&!state.user.staff&&!r.opts.public){
     const builder=state.user.profile==='builder';
@@ -89,7 +89,7 @@ export async function render() {
     window.scrollTo(0, 0);
   } catch (e) {
     if (seq !== renderSeq) return;
-    if (e.status === 401) { state.user = null; return go('/login', { replace: true }); }
+    if (e.status === 401) { state.user = null; return go('/signin', { replace: true }); }
     clear(app, layout({ title: 'خطا', content: h('div', { class: 'empty' }, icon('alert'), h('h3', null, 'بارگذاری انجام نشد'), h('p', null, e.message || ''), h('button', { class: 'btn primary', on: { click: render } }, 'تلاش دوباره')) }));
   }
 }
@@ -155,12 +155,17 @@ export function layout({ title, content, active, backTo, actions = [], brand = f
 
 // ---- boot ----
 async function boot() {
+  // Old builds left #/login in browser history even for visits to the root.
+  if(location.hash==='#/login' && window.pnMainSite)
+    history.replaceState(null,'',location.pathname+location.search);
+  else if(parseHash().path==='/login')
+    history.replaceState(null,'',location.hash.replace('#/login','#/signin'));
   window.addEventListener('scroll', () => document.querySelector('.topbar')?.classList.toggle('scrolled', window.scrollY > 4), { passive: true });
-  window.addEventListener('hashchange', render);
+
   window.addEventListener('mn:unauthorized', () => {
     state.user = null;
     state.ledger = null;
-    if (!currentRoute()?.r.opts.public) go('/login');
+    if (!currentRoute()?.r.opts.public && parseHash().path!=='/') go('/signin');
   });
   window.addEventListener('mn:mustchange', () => go('/password'));
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -187,6 +192,10 @@ async function boot() {
   }
 
   await Promise.all([import('./views/desk.js'),import('./views/work.js'), import('./views/auth.js'), import('./views/home.js'), import('./views/properties.js'), import('./views/clients.js'), import('./views/services.js'), import('./views/settings.js'), import('./views/admin.js'), import('./views/public.js')]);
+  window.addEventListener('hashchange', render);
+  const initialHash=location.hash;
+  const landing=window.pnMainSite && (!initialHash || initialHash==='#/welcome');
+  if(landing)await render();
   try {
     const me = await api('GET', '/api/auth/me');
     state.user = me.user;
@@ -196,7 +205,9 @@ async function boot() {
     if (e.status !== 401) errorToast(e);
   }
   if (new URLSearchParams(location.hash.split('?')[1] || '').get('expired')) toast('لینک ورود منقضی شده است؛ دوباره از ربات بگیرید', 'error');
-  render();
+  if(landing && location.hash===initialHash && app.querySelector('.intro')){
+    if(state.user)app.querySelector('.intro header .pair').replaceChildren(h('a',{class:'ink',href:'#/signin'},'ورود به پنل من'));
+  }else if(location.hash===initialHash || state.user)render();
 }
 
 boot();

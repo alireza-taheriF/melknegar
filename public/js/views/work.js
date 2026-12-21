@@ -239,7 +239,7 @@ workspace({
   route:(path,view)=>route('/demo'+path,view,{public:true}),
   go:path=>go('/demo'+path),
   layout:({title,content,backTo})=>h('main',{class:'trial'},
-    h('header',null,h('strong',null,'پلاک‌نگار • دمو'),h('a',{href:'#/login'},'خروج از دمو')),
+    h('header',null,h('strong',null,'پلاک‌نگار • دمو'),h('a',{href:'/'},'خروج از دمو')),
     h('nav',null,h('a',{href:'#/demo/office'},'مدیریت آژانس'),h('a',{href:'#/demo/build/sample'},'ساخت‌وساز'),
       h('a',{href:'#/demo/build'},'پروژه‌ها')),
     h('p',{class:'muted small'},'داده‌ها فرضی‌اند. تغییرات فقط تا بازخوانی صفحه می‌مانند. اطلاعات واقعی وارد نکنید.'),

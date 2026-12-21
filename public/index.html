@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>پلاک‌نگار — دفتر هوشمند املاک و ساخت‌وساز</title>
-  <meta name="description" content="پلاک‌نگار: فایل‌ها و مشتری‌های املاکی در یک‌جا، ثبت با صدا و عکس، تطبیق خودکار، تولید محتوا و بازدید فنی ملک.">
+  <meta name="description" content="با پلاک‌نگار فایل، مشتری، پیگیری و کمیسیون آژانس یا هزینه، چک و خرید مصالح پروژهٔ ساختمانی را مدیریت کنید. دموها را بدون ثبت‌نام ببینید.">
   <meta name="theme-color" content="#f6f4ff">
   <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
@@ -38,25 +38,22 @@
         <span class="towers" aria-hidden="true"><i></i><i></i><i></i></span>پلاک‌نگار
       </div>
     </div>
-  </div>
-  <noscript>برای استفاده از پلاک‌نگار، جاوااسکریپت مرورگر را فعال کنید.</noscript>
-<template id="intro">
-<main class="intro">
-<header><div class="frame"><a class="seal" href="#/welcome"><img src="/icons/towers-64.png" alt="">پلاک‌نگار</a>
+<main id="intro" class="intro">
+<header><div class="frame"><a class="seal" href="/"><img src="/icons/towers-64.png" alt="">پلاک‌نگار</a>
 <nav><button data-section="tools">امکانات</button><button data-section="tour">راهنمای کار</button><button data-section="plans">تعرفه‌ها</button><button data-section="faq">سؤالات رایج</button></nav>
-<div class="pair"><a href="#/login">ورود</a><a class="ink" href="#/signup">ثبت‌نام رایگان</a></div></div></header>
+<div class="pair"><a href="#/signin">ورود</a><a class="ink" href="#/signup">ثبت‌نام رایگان</a></div></div></header>
 <div class="frame hero-pn">
-<div class="pitch"><div class="eyebrow">نرم‌افزار مدیریت املاک و ساخت‌وساز</div>
+<div class="pitch"><div class="role-preview" role="group" aria-label="معرفی بر اساس فعالیت شما"><button aria-pressed="true">آژانس املاک</button><button aria-pressed="false">ساخت‌وساز</button></div>
 <h1>از اولین تماس<br>تا <em>آخرین امضا.</em></h1>
-<p>فایل‌ها، مشتری‌ها و پیگیری‌های تیم را یک‌جا ببینید. اگر سازنده‌اید، هزینه‌ها، چک‌ها و خرید مصالح هر پروژه را در دفتر جداگانه مدیریت کنید.</p>
-<div class="pair"><a class="ink" href="#/signup?portal=agency">دفترم را بسازم ‌ ←</a><button data-section="tools">دیدن دموها ‌ ◁</button></div>
+<p>هر ملک را به یک مشاور بسپارید. ببینید چه کسی با مشتری تماس گرفته، قرار بعدی کی است و از هر قرارداد چقدر سهم دارید.</p>
+<div class="pair"><a class="ink" href="#/signup?portal=agency">دفترم را بسازم ‌ ←</a><a class="try-demo" href="#/demo/office">دیدن دموی آژانس ◁</a></div>
 <small>شروع با دو مشاور رایگان ‌ · ‌ بدون نیاز به کارت بانکی</small></div>
 <div class="photo-pn"><img src="/img/sample4.jpg" alt="خانه‌ای با نمای مدرن در غروب" fetchpriority="high"><span>نمونهٔ پیگیری یک ملک</span>
 <div class="ticket"><div><b>بازدید امروز</b><time>۱۷:۳۰</time></div><strong>ویلای دوبلکس، طرقبه</strong><small>مشاور ‌ سارا توکلی ‌ · ‌ مشتری ‌ آقای راد</small><a href="#/demo/office">دیدن دفتر نمونه ←</a></div></div>
 </div>
 <section id="tools"><div class="frame"><div class="eyebrow">بدون ثبت‌نام امتحان کنید</div><h2>کدام دفتر برای شماست؟</h2>
 <div class="duo">
-<article><img loading="lazy" src="/img/sample2.jpg" alt="فضای داخلی آپارتمان"><h3>مدیر آژانس یا مشاورم</h3><p>ملک را با عکس، متن یا ویس وارد کنید. مسئول هر فایل و زمان تماس بعدی را مشخص کنید و ببینید کدام مشتری هنوز منتظر پاسخ است.</p><div class="pair"><a class="ink" href="#/demo/office">دموی آژانس</a><a href="#/login">ورود به آژانس ←</a></div></article>
+<article><img loading="lazy" src="/img/sample2.jpg" alt="فضای داخلی آپارتمان"><h3>مدیر آژانس یا مشاورم</h3><p>ملک را با عکس، متن یا ویس وارد کنید. مسئول هر فایل و زمان تماس بعدی را مشخص کنید و ببینید کدام مشتری هنوز منتظر پاسخ است.</p><div class="pair"><a class="ink" href="#/demo/office">دموی آژانس</a><a href="#/signin">ورود به آژانس ←</a></div></article>
 <article><img loading="lazy" src="/img/sample0.jpg" alt="نمای ساختمان"><h3>سازنده‌ام</h3><p>سهم نقد و چک هر خرید را وارد کنید. روی نمودار جریان پول ببینید چه مبلغی به کدام پیمانکار رسیده و بعد از تسویه چقدر باقی می‌ماند.</p><div class="pair"><a class="ink" href="#/demo/build/sample">دموی پروژه</a><a href="#/login/builder">ورود سازنده ←</a></div></article>
 </div></div></section>
 <section id="tour" class="frame"><div class="eyebrow">یک روز در دفتر شما</div><h2>پیگیری از کجا شروع می‌شود؟</h2>
@@ -81,7 +78,8 @@
 <details><summary>می‌توانم از تلگرام و بله استفاده کنم؟</summary>بله. از تنظیمات، حساب را به ربات وصل کنید. یک عکس واضح از نوشتهٔ چاپی یا ویس حداکثر یک دقیقه‌ای بفرستید. شماره‌ها و مبالغ را بازبینی کنید.</details>
 <details><summary>پیشنهاد خرید مصالح چقدر دقیق است؟</summary>برآورد به نرخ‌های ثبت‌شده و تازگی آن‌ها وابسته است. وقتی سابقهٔ کافی نباشد پیش‌بینی نمایش داده نمی‌شود. قبل از خرید، متره و قیمت روز را بررسی کنید.</details>
 <details><summary>قبل از خرید ملک بازدید فنی می‌خواهم</summary><a href="#/inspect">ثبت درخواست بازدید فنی ←</a></details></section>
-<footer><div class="frame pair">پلاک‌نگار <span></span><a href="#/login">ورود به حساب</a><button data-section="top">بازگشت به بالا ↑</button></div></footer>
-</main></template>
+<footer><div class="frame pair">پلاک‌نگار <span></span><a href="#/signin">ورود به حساب</a><button data-section="top">بازگشت به بالا ↑</button></div></footer>
+</main></div>
+<noscript>برای ورود و استفاده از دموها جاوااسکریپت را فعال کنید.</noscript>
 </body>
 </html>

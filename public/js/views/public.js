@@ -8,7 +8,7 @@ function publicShell(content, sub) {
   return h('div', null,
     h('header', { class: 'public-head' }, h('div', { class: 'container' },
       wordmark(),
-      state.user ? h('button', { class: 'btn sm', style: { background: 'rgba(255,255,255,.14)', color: '#fff' }, on: { click: () => go('/') } }, 'ورود به اپ') : h('button', { class: 'btn sm', style: { background: 'rgba(255,255,255,.14)', color: '#fff' }, on: { click: () => go('/login') } }, 'ورود املاکی‌ها')),
+      state.user ? h('button', { class: 'btn sm', style: { background: 'rgba(255,255,255,.14)', color: '#fff' }, on: { click: () => go('/') } }, 'ورود به اپ') : h('button', { class: 'btn sm', style: { background: 'rgba(255,255,255,.14)', color: '#fff' }, on: { click: () => go('/signin') } }, 'ورود املاکی‌ها')),
       sub ? h('div', { class: 'container', style: { marginTop: '18px' } }, sub) : null),
     h('main', { class: 'container public-body', style: { maxWidth: '760px' } }, content));
 }

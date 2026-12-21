@@ -20,8 +20,39 @@ export const date=n=>new Date(n).toLocaleString('fa-IR',{dateStyle:'medium',time
 export const menu=()=>h('div',{class:'work-tools'},link('تقویم','calendar'),link('حساب و قرارداد','accounts'),link('مشتری‌ها','clients'),owner()&&link('مدیریت','office'),owner()&&link('کنترل دفتر','audit'),owner()&&link('تحلیل فروش','insights'),owner()&&link('شبکه همکاری','network'),owner()&&link('ویترین','website'),link('تنظیمات','settings'));
 export const page=(title,...xs)=>layout({title,backTo:'/',content:h('div',{class:'workspace stack'},menu(),xs)});
 
+const welcome=document.getElementById('intro').cloneNode(true);
+welcome.removeAttribute('id');
 route('/welcome',()=>{
-  const el=document.querySelector('#intro').content.firstElementChild.cloneNode(true);
+  const el=welcome.cloneNode(true);
+  if(state.user){
+    const header=el.querySelector('header .pair');
+    header.replaceChildren(h('a',{class:'ink',href:'#/signin'},'ورود به پنل من'));
+  }
+  const tabs=el.querySelectorAll('.role-preview button');
+  tabs.forEach((tab,i)=>tab.onclick=()=>{
+    tabs.forEach(t=>t.setAttribute('aria-pressed',String(tab===t)));
+    const copy=(selector,value)=>{el.querySelector(selector).textContent=value??welcome.querySelector(selector).textContent};
+    const title=el.querySelector('h1');
+    title.replaceChildren(...welcome.querySelector('h1').cloneNode(true).childNodes);
+    if(i)title.replaceChildren('از خرید مصالح',h('br'),h('em',null,'تا تسویهٔ چک.'));
+    copy('.pitch p',i?'هزینهٔ هر خرید و موعد چک‌ها را ثبت کنید. روی نمودار ببینید بودجه کجا خرج شده و برای خرید بعدی چقدر پول دارید.':null);
+    copy('.pitch small',i?'دموی تعاملی با دادهٔ نمونه، بدون ثبت‌نام':null);
+    copy('.pitch .ink',i?'پروژه‌ام را بسازم ←':null);
+    el.querySelector('.pitch .ink').href='#/signup?portal='+(i?'builder':'agency');
+    const demo=i?'#/demo/build/sample':'#/demo/office';
+    copy('.try-demo',i?'دموی ساخت‌وساز ◁':null);
+    el.querySelector('.try-demo').href=demo;
+    const image=el.querySelector('.photo-pn img');
+    image.src=i?'/img/sample0.jpg':'/img/sample4.jpg';
+    image.alt=i?'نمونه پروژه ساختمانی':'خانه‌ای با نمای مدرن در غروب';
+    copy('.photo-pn span',i?'نمونهٔ حساب پروژه':null);
+    copy('.ticket b',i?'چک خرید میلگرد':null);
+    copy('.ticket time',i?'۲۵ مهر':null);
+    copy('.ticket strong',i?'۲۰۰ میلیون تومان':null);
+    copy('.ticket small',i?'پروژهٔ سپید · مرحلهٔ اسکلت':null);
+    copy('.ticket a',i?'دیدن نمودار هزینه‌ها ←':null);
+    el.querySelector('.ticket a').href=demo;
+  });
   for(const btn of el.querySelectorAll('[data-section]'))btn.onclick=()=> (el.querySelector('#'+btn.dataset.section)||el).scrollIntoView({behavior:'smooth'});
   el.querySelector('footer span').append(versionBadge());
   Promise.all([api('GET','/api/rates'),import('../shop.js')]).then(([p,{names}])=>{for(const k of Object.keys(names))if(p[k])el.querySelector('#rates').append(h('p',null,names[k]+' · '+money(p[k]))) }).catch(()=>{});
@@ -124,8 +155,7 @@ route('/accounts',async()=>{
 });
 
 export function branded(){
- const host=location.hostname;
- return !['pelaknegar.ir','www.pelaknegar.ir','localhost','127.0.0.1','[::1]'].includes(host)&&!host.endsWith('.vercel.app')&&!host.endsWith('.openai.com');
+ return !window.pnMainSite;
 }
 route('/website',async()=>{
  const L=await loadLedger(true),{site:s={},slug,views,leads,domain}=await api('GET','/api/site');
@@ -189,7 +219,7 @@ route('/showroom',async({query})=>{
  }
  q.oninput=max.oninput=draw;draw();
  return h('main',{class:'container stack workspace',style:{paddingBlock:'32px','--tint':color}},h('div',{class:'work-head',style:{background:color}},
-   logo&&h('img',{src:logo,style:{width:'72px',height:'72px',borderRadius:'50%'},alt:name}),h('h1',null,name),h('a',{href:'#/login',style:{color:'white'}},'ورود اعضا')),
+   logo&&h('img',{src:logo,style:{width:'72px',height:'72px',borderRadius:'50%'},alt:name}),h('h1',null,name),h('a',{href:'#/signin',style:{color:'white'}},'ورود اعضا')),
    bio,phone&&h('a',{href:'tel:'+phone},fa(phone)),action('ثبت درخواست خرید یا فروش',()=>contact()),form,h('div',{class:'work-tools'},q,max),list);
 },{public:true});
 

@@ -20,14 +20,15 @@ function authShell(formCard, below,portal) {
     h('section', { class: 'auth-form' },
       h('div',{class:'pn-brand'}, h('span',{class:'towers','aria-hidden':'true'},h('i'),h('i'),h('i')), 'پلاک‌نگار'),
       h('p',{class:'center muted small'},'دفتر هوشمند املاک و ساخت‌وساز ',versionBadge()),
+      h('a',{class:'center small',href:'/'},'بازگشت به صفحهٔ اصلی'),
       formCard,
       ...below));
 }
 
-for(const portal of ['agency','builder'])route(portal==='builder'?'/login/builder':'/login', async () => {
+for(const portal of ['agency','builder'])route(portal==='builder'?'/login/builder':'/signin', async () => {
   const builder=portal==='builder';
   const branded=(await import('./desk.js')).branded();
-  if(branded&&builder)return h('a',{href:'#/login'},'ورود به آژانس');
+  if(branded&&builder)return h('a',{href:'#/signin'},'ورود به آژانس');
   let brand;
   if(branded){
     try{brand=(await api('GET','/api/brand')).name}catch{return h('p',{class:'card pad'},'این آدرس فعال نیست.')}
@@ -66,7 +67,7 @@ for(const portal of ['agency','builder'])route(portal==='builder'?'/login/builde
   btn);
 
   return authShell(h('div',{class:'card pad stack portal '+portal},
-    !branded&&h('div',{class:'portal-tabs'},h('a',{href:'#/login',class:builder?'':'chosen'},'آژانس و مشاور'),
+    !branded&&h('div',{class:'portal-tabs'},h('a',{href:'#/signin',class:builder?'':'chosen'},'آژانس و مشاور'),
       h('a',{href:'#/login/builder',class:builder?'chosen':''},'سازنده')),
     h('strong',null,brand|| (builder?'ورود به دفتر سازنده':'ورود به دفتر املاک')),
     h('small',null,builder?'پروژه‌ها، هزینه‌ها و برنامه خرید':'فایل‌ها، مشتریان و پیگیری معاملات'),form), branded?[]:[
@@ -83,7 +84,7 @@ for(const portal of ['agency','builder'])route(portal==='builder'?'/login/builde
 
 route('/signup', ({query}) => {
   const builder=query.get('portal')==='builder';
-  const loginPage=builder?'/login/builder':'/login';
+  const loginPage=()=>profile.value==='builder'?'/login/builder':'/signin';
   if (state.user) {
     setTimeout(() => go(homeFor(state.user), { replace: true }));
     return h('div');
@@ -96,7 +97,7 @@ route('/signup', ({query}) => {
     h('option',{value:'builder'},'سازنده'));
 
   if(builder)profile.value='builder';
-  for(const opt of [...profile.options])if(opt.value&&builder!==(opt.value==='builder'))opt.remove();
+  if(['agency','builder'].includes(query.get('portal')))for(const opt of [...profile.options])if(opt.value&&builder!==(opt.value==='builder'))opt.remove();
   const f = {
     agency: h('input', { class: 'input', name: 'organization', autocomplete: 'organization', placeholder: 'مثلاً املاک آرین', required: true, maxlength: 80 }),
     name: h('input', { class: 'input', name: 'name', autocomplete: 'name', placeholder: 'نام و نام خانوادگی مدیر', required: true, maxlength: 80 }),
@@ -130,7 +131,7 @@ route('/signup', ({query}) => {
           });
           form.replaceChildren(h('strong',null,'درخواست ثبت شد'),
             h('p',null,'پس از تأیید مدیرکل با همین نام کاربری و رمز وارد شوید.'),
-            h('button',{type:'button',class:'btn primary',on:{click:()=>go(loginPage)}},'بازگشت به ورود'));
+            h('button',{type:'button',class:'btn primary',on:{click:()=>go(loginPage())}},'بازگشت به ورود'));
         } catch (ex) {
           err.textContent = ex.message;
           err.hidden = false;
@@ -154,7 +155,7 @@ route('/signup', ({query}) => {
   h('p', { class: 'tiny muted center', style: { margin: '0' } }, 'فعال‌سازی حساب به تأیید مدیرکل نیاز دارد.'));
 
   return authShell(h('div', { class: 'card pad' }, h('h1', { style: { margin: '0 0 14px', fontSize: '18px', textAlign: 'start' } }, 'عضویت در پلاک‌نگار'), form), [
-    h('div', { class: 'auth-switch' }, 'قبلاً ثبت‌نام کرده‌اید؟', h('button', { on: { click: () => go(loginPage) } }, 'ورود')),
+    h('div', { class: 'auth-switch' }, 'قبلاً ثبت‌نام کرده‌اید؟', h('button', { on: { click: () => go(loginPage()) } }, 'ورود')),
   ]);
 }, { public: true });
 
@@ -188,7 +189,7 @@ route('/password', () => {
   h('div', { class: 'field' }, h('label', null, 'رمز جدید'), next, h('div', { class: 'hint' }, 'حداقل ۸ کاراکتر؛ ترکیب حروف و عدد امن‌تر است.')),
   h('div', { class: 'field' }, h('label', null, 'تکرار رمز جدید'), rep),
   btn,
-  forced ? h('button', { type: 'button', class: 'btn ghost block', on: { click: async () => { await api('POST', '/api/auth/logout').catch(() => {}); state.user = null; go('/login'); } } }, 'خروج') : null);
+  forced ? h('button', { type: 'button', class: 'btn ghost block', on: { click: async () => { await api('POST', '/api/auth/logout').catch(() => {}); state.user = null; state.ledger=null; go('/',{replace:true}); } } }, 'خروج') : null);
 
   return h('div', { class: 'auth sunset' }, h('section', { class: 'auth-art' }, h('h2',null,'از ساخت تا فروش')),
     h('section', { class: 'auth-form' },

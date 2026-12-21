@@ -1,6 +1,13 @@
 // Runs synchronously in <head> (before first paint) so there is no theme flash.
 // Preference: 'auto' (follow the device), 'light' or 'dark'.
 (function () {
+  // The main domain serves real landing HTML before session lookup.
+  var host = location.hostname;
+  var main = ['pelaknegar.ir','www.pelaknegar.ir','localhost','127.0.0.1','[::1]'].includes(host) ||
+    host.endsWith('.vercel.app') || host.endsWith('.openai.com');
+  window.pnMainSite = main;
+  if (!main || !['', '#/', '#/welcome', '#/login'].includes(location.hash))
+    document.documentElement.setAttribute('data-app-entry', '');
   var KEY = 'pn-theme';
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function pref() {
