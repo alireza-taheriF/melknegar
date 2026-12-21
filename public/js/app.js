@@ -66,6 +66,12 @@ export async function render() {
   const { r, params } = match;
   if (!r.opts.public && !state.user) return go('/login', { replace: true });
   if (state.user?.mustChange && !r.opts.public && path !== '/password') return go('/password', { replace: true });
+  if(state.user&&!state.user.staff&&!r.opts.public){
+    const builder=state.user.profile==='builder';
+    const build=path==='/build'||path.startsWith('/build/');
+    if(builder&&!build&&!['/password','/settings'].includes(path))return go('/build',{replace:true});
+    if(!builder&&build)return go('/',{replace:true});
+  }
   if (r.opts.staff && !state.user?.staff) return go('/', { replace: true });
   // Platform staff are not members of any agency: they live in the admin panel.
   if (isPlatformOnly() && !r.opts.public && !r.opts.staff && !['/settings', '/password'].includes(path)) return go('/admin', { replace: true });
@@ -102,13 +108,16 @@ export function layout({ title, content, active, backTo, actions = [], brand = f
   const isActive = (p) => (p === '/' ? cur === '/' : cur === p);
   const openCapture = () => import('./views/capture.js').then((m) => m.openCapture());
 
-  const staffOnly = isPlatformOnly();
+  const builder=state.user?.profile==='builder'&&!state.user.staff;
+  const staffOnly = isPlatformOnly()||builder;
+  const compact=builder?[{path:'/build',label:'پروژه‌ها',icon:'building'},STAFF_NAV[1]]:STAFF_NAV;
   const sidebar = h('aside', { class: 'sidebar' },
     h('div', { class: 'logo' }, wordmark({ style: { height: '32px', width: 'auto' } })),
     staffOnly
-      ? STAFF_NAV.map((n) => h('button', { class: ['side-link', isActive(n.path) && 'active'], on: { click: () => go(n.path) } }, icon(n.icon), n.label))
+      ? compact.map((n) => h('button', { class: ['side-link', isActive(n.path) && 'active'], on: { click: () => go(n.path) } }, icon(n.icon), n.label))
       : [
           h('button', { class: 'btn primary block side-cta', on: { click: openCapture } }, icon('plus'), 'ثبت سریع فایل'),
+          state.user?.role==='owner' ? h('button',{class:['side-link',isActive('/office')&&'active'],on:{click:()=>go('/office')}},icon('building'),'مدیریت آژانس'):null,
           ...NAV.filter((n) => !n.fab).map((n) => h('button', { class: ['side-link', isActive(n.path) && 'active'], on: { click: () => go(n.path) } }, icon(n.icon), n.label)),
           h('button', { class: ['side-link', isActive('/settings') && 'active'], on: { click: () => go('/settings') } }, icon('settings'), 'تنظیمات'),
           state.user?.staff ? h('button', { class: ['side-link', isActive('/admin') && 'active'], on: { click: () => go('/admin') } }, icon('shield'), 'پنل مدیریت') : null,
@@ -127,7 +136,7 @@ export function layout({ title, content, active, backTo, actions = [], brand = f
 
   const tabbar = staffOnly
     ? h('nav', { class: 'tabbar n3', 'aria-label': 'منوی اصلی', style: { gridTemplateColumns: 'repeat(2, 1fr)' } },
-        ...STAFF_NAV.map((n) => h('button', { class: ['tab', isActive(n.path) && 'active'], on: { click: () => go(n.path) } }, icon(n.icon), n.label)))
+        ...compact.map((n) => h('button', { class: ['tab', isActive(n.path) && 'active'], on: { click: () => go(n.path) } }, icon(n.icon), n.label)))
     : h('nav', { class: 'tabbar', 'aria-label': 'منوی اصلی' },
         ...NAV.map((n) => n.fab
           ? h('div', null, h('button', { class: 'tab-fab', 'aria-label': 'ثبت سریع', on: { click: openCapture } }, icon('plus')))

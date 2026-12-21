@@ -20,11 +20,12 @@ const calls = [];
 let msgId = 100;
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts) => {
+  if(String(url).includes('/file/bot')&&String(url).endsWith('/persian.png'))return new Response(fs.readFileSync('test/fixtures/persian.png'));
   const m = String(url).match(/\/bot[^/]+\/(\w+)$/);
   if (!m) return realFetch(url, opts);
   const body = JSON.parse(opts?.body || '{}');
   calls.push({ method: m[1], body });
-  const result = m[1] === 'getMe' ? { username: 'pelak_test_bot' } : m[1] === 'sendMessage' ? { message_id: ++msgId } : true;
+  const result = m[1]==='getFile'?{file_path:'persian.png'}:m[1] === 'getMe' ? { username: 'pelak_test_bot' } : m[1] === 'sendMessage' ? { message_id: ++msgId } : true;
   return new Response(JSON.stringify({ ok: true, result }), { headers: { 'content-type': 'application/json' } });
 };
 
@@ -233,4 +234,20 @@ test('private Telegram chief reviews requests, blocks, restores and resets with 
   const pw=calls.find(c=>c.method==='sendMessage').body.text.split('\n')[1];
   assert.ok(await (await import('../lib/crypto.js')).verifyPassword(pw,x.pass));
   assert.equal(x.sv,5);
+});
+
+test('both messengers process a Persian listing photo without API keys',async()=>{
+  for(const platform of ['telegram','bale']){
+    if(platform==='bale')await bots.connectBot(platform,TOKEN);
+    const user=Object.values((await loadUsers()).users).find(u=>u.username==='demo');
+    const {token}=await bots.createLinkToken(user.id);
+    const secret=(await loadPlatform({maxAge:0})).bots[platform].secret;
+    const message=body=>bots.handleUpdate(platform,secret,secret,{update_id:upd++,message:{chat:{id:CHAT,type:'private'},message_id:++msgId,...body}});
+    await message({text:'/start '+token});
+    calls.length=0;
+    await message({photo:[{file_id:'image'}]});
+    const replies=calls.map(c=>c.body.text||'').join(' ');
+    assert.match(replies,/الهیه/);
+    assert.match(replies,/ثبت شد/);
+  }
 });

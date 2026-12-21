@@ -1,11 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/build.js",
+  "buildCommand": "node scripts/prepare-media.js && node scripts/build.js",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "crons": [{"path":"/api/market/sync","schedule":"30 5 * * *"}],
   "rewrites": [{ "source": "/api/:path*", "destination": "/api/index?__path=:path*" }],
-  "functions": { "api/index.js": { "maxDuration": 60, "memory": 1024 } },
+  "functions": { "api/index.js": { "maxDuration": 60, "memory": 1024, "includeFiles": "{models/**,scripts/recognize.cjs,node_modules/{@fugood/node-whisper-linux-x64,@tesseract.js-data/fas,tesseract.js,wasm-feature-detect,is-url,node-fetch,whatwg-url,webidl-conversions,tr46,bmp-js,idb-keyval,regenerator-runtime}/**,node_modules/tesseract.js-core/tesseract-core{,-simd}-lstm.{js,wasm}}", "excludeFiles": "node_modules/@ffmpeg-installer/**" } },
   "headers": [
     {
       "source": "/(.*)",

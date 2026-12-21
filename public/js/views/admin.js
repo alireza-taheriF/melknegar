@@ -1,3 +1,4 @@
+import {storePanel} from '../shop.js';
 // Platform staff panel: orders, agencies, users, bots, system status.
 import { h, icon, api, fa, money, date, dateTime, ago, toast, errorToast, sheet, busy, confirmDialog, parseNumber, faInt } from '../core.js';
 import { route, layout, state, go, render, isPlatformOnly } from '../app.js';
@@ -38,7 +39,7 @@ route('/admin', async () => {
         }catch(e){errorToast(e)}
       }}},'ورود به دفتر شخصی، آژانس و ساخت‌وساز'),
       h('button',{class:'btn',on:{click:()=>go('/settings')}},state.user.telegram?'تلگرام متصل است • دستور /users':'اتصال حساب مدیرکل به تلگرام'),
-      h('p',{class:'small muted'},'برای دریافت درخواست‌ها ابتدا ربات تلگرام را در بخش ربات‌ها تنظیم و سپس حساب خود را به آن متصل کنید.')):null,tabs, body), active: '/admin', backTo: isPlatformOnly() ? null : '/' });
+      h('p',{class:'small muted'},'برای دریافت درخواست‌ها ابتدا ربات تلگرام را در بخش ربات‌ها تنظیم و سپس حساب خود را به آن متصل کنید.')):null,state.user.staff==='superadmin'?await storePanel(tenantName):null,tabs, body), active: '/admin', backTo: isPlatformOnly() ? null : '/' });
 }, { staff: true });
 
 function ordersTab(d, cat, tenantName) {

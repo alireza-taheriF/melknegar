@@ -677,3 +677,10 @@ button.card:hover { background: var(--surface-2); }
 .trial:has(.workspace){--tint:#126151;--tint-soft:#dfede6}
 :root:not([data-theme=dark]) body:has(.workspace){--bg:#f4f4ef;--fill:#e9ece7;--text:#19362f;background:var(--bg)}
 @media(max-width:730px){.workspace .work-tabs button:not(.btn){font-size:12px;padding:7px}}
+.portal-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--fill);border-radius:11px}
+.portal-tabs a{text-decoration:none;text-align:center;padding:10px;border-radius:8px;color:var(--text);font-weight:700}
+.portal.agency{--tint:#126151}
+.portal.builder{--tint:#974516}
+.portal .chosen,.portal .btn.primary{background:var(--tint);color:white}
+.auth:has(.builder) .auth-art{background-image:url(/img/skyline.svg),linear-gradient(150deg,#402c24,#914128 48%,#f2ad61)}
+.auth:has(.agency) .auth-art{background-image:url(/img/skyline.svg),linear-gradient(150deg,#0b302b,#126052 48%,#e0bd85)}

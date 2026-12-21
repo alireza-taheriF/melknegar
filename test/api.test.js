@@ -11,6 +11,7 @@ const BASE = `http://localhost:${PORT}`;
 const seed = execFileSync('node', ['scripts/make_seed.js', JSON.stringify({ tenant: { name: 'املاک تست' }, demo: true, users: [
   { name: 'علی', username: 'ali', phone: '09358595056', staff: 'superadmin', role: 'owner', password: 'Sup3r-secret-pw' },
   { name: 'شریک', username: 'partner', staff: 'admin', role: 'owner', password: 'Temp-pass-123', mustChange: true },
+  { name:'سازنده',username:'builder',role:'owner',profile:'builder',password:'Build-pass-1405' },
   { name: 'مشاور دمو', username: 'demo', role: 'owner', password: 'Demo-pass-1405' },
 ] })]).toString();
 let srv;
@@ -46,6 +47,7 @@ test('auth, ledger, capture, services, admin', async () => {
 
   // the demo agency owner works with the ledger
   const d = client();
+  const builder=client();
   assert.equal((await d('POST', '/api/auth/login', { identifier: 'demo', password: 'Demo-pass-1405' })).status, 200);
   {
   const a = d;
@@ -54,8 +56,13 @@ test('auth, ledger, capture, services, admin', async () => {
   assert.ok(led.json.properties.length >= 8);
   assert.ok(led.json.summary.stale >= 1);
   assert.equal((await a("GET","/api/market/sync")).status,403);
-  assert.deepEqual((await a("GET","/api/market")).json.rows,[]);
-  assert.ok((await a("POST","/api/projects",{action:"create",city:"کرج",name:"یک",area:500})).json.project);
+  assert.equal((await a('GET','/api/projects')).status,403);
+  const credentialsBuilder={identifier:'builder',password:'Build-pass-1405'};
+  assert.equal((await builder('POST','/api/auth/login',{...credentialsBuilder,portal:'agency'})).status,403);
+  assert.equal((await builder('POST','/api/auth/login',{...credentialsBuilder,portal:'builder'})).status,200);
+  for(const path of ['/api/ledger','/api/shop','/api/visits'])assert.equal((await builder('GET',path)).status,403);
+  assert.deepEqual((await builder("GET","/api/market")).json.rows,[]);
+  assert.ok((await builder("POST","/api/projects",{action:"create",city:"کرج",name:"یک",area:500})).json.project);
   const propertyId = led.json.properties[0].id;
   const view = await a("POST","/api/visit",{propertyId});
   assert.ok(view.json.visitId);
@@ -68,6 +75,11 @@ test('auth, ledger, capture, services, admin', async () => {
   const evil = await a('POST', '/api/properties', { area: 1 }, { origin: 'https://evil.example' });
   assert.equal(evil.status, 403);
 
+  const image=fs.readFileSync('test/fixtures/persian.png').toString('base64');
+  const ocr=await a('POST','/api/capture/image',{data:image,mime:'image/png'});
+  assert.equal(ocr.json.engine,'local');
+  assert.equal(ocr.json.items[0].data.area,120);
+  assert.equal(ocr.json.items[0].data.price,9000000000);
   const cap = await a('POST', '/api/capture/text', { text: 'فروش آپارتمان الهیه ۱۲۰ متر ۳ خواب طبقه ۲ پارکینگ آسانسور انباری قیمت ۹ میلیارد و ۵۰۰ آقای رضایی ۰۹۱۵۱۲۳۴۵۶۷' });
   assert.equal(cap.status, 200);
   const it = cap.json.items[0];
@@ -135,17 +147,17 @@ test('auth, ledger, capture, services, admin', async () => {
   assert.equal(sl.json.properties.length, 0);
   assert.equal(sl.json.clients.length, 0);
   assert.equal((await sg('GET','/api/projects')).status,403);
-  const project=(await d('GET','/api/projects')).json.projects[0].id;
+  const project=(await builder('GET','/api/projects')).json.projects[0].id;
   const offer={project,target:request.tenantId,area:90,price:2000000000,title:'واحد یک',phone:'09151234567'};
-  assert.equal((await d('POST','/api/offer',offer)).status,200);
+  assert.equal((await builder('POST','/api/offer',offer)).status,200);
   const item=(await sg('GET','/api/inbox')).json.items[0];
   assert.ok(!item.project);
   assert.equal((await d('POST','/api/inbox',{id:item.id,accept:true})).status,404);
   assert.ok((await sg('POST','/api/inbox',{id:item.id,accept:true})).json.propertyId);
   assert.equal((await sg('POST','/api/inbox',{id:item.id,accept:true})).status,404);
   const need={project,material:'بتن',unit:'متر',quantity:100,bought:20,deadline:'2029-03-01'};
-  assert.equal((await d('POST','/api/projects',{...need,action:'need'})).status,200);
-  const {token}=(await d('POST','/api/rfq',need)).json;
+  assert.equal((await builder('POST','/api/projects',{...need,action:'need'})).status,200);
+  const {token}=(await builder('POST','/api/rfq',need)).json;
   const bidPath='/api/bid/'+token;
   const info=(await pub('GET',bidPath)).json;
   assert.equal(info.quantity,80);
@@ -153,7 +165,7 @@ test('auth, ledger, capture, services, admin', async () => {
   const bid={price:30000,source:'نمونه'};
   assert.equal((await pub('POST',bidPath,bid)).status,200);
   assert.equal((await pub('POST',bidPath,bid)).status,400);
-  assert.equal((await d('POST','/api/projects',{project,token,action:'review',accept:true})).status,200);
+  assert.equal((await builder('POST','/api/projects',{project,token,action:'review',accept:true})).status,200);
   assert.equal((await sg('GET', '/api/services/orders')).json.orders.length, 0);
   assert.equal((await sg('PATCH', '/api/properties/' + pid, { status: 'active' })).status, 404);
   assert.equal((await sg('GET', '/api/admin/overview')).status, 403);
@@ -187,6 +199,23 @@ test('auth, ledger, capture, services, admin', async () => {
   assert.ok(tm.json.user.pending);
   assert.equal((await b('PATCH','/api/team/'+tm.json.user.id,{active:true})).status,403);
   assert.equal((await admin('PATCH','/api/admin/users/'+tm.json.user.id,{active:true})).status,200);
+  const team=(username)=>b('POST','/api/team',{name:'مشاور',username,role:'owner'});
+  assert.equal((await team('agent.two')).json.user.role,'agent');
+  assert.equal((await team('agent.three')).status,400);
+  const prices={action:'prices',card:'1111222233334444',holder:'نمونه',seat:50000,domain:200000};
+  assert.equal((await b('POST','/api/admin/shop',prices)).status,403);
+  assert.equal((await admin('POST','/api/admin/shop',prices)).status,200);
+  const receipt={seats:1,receipt:'12345',amount:50000};
+  assert.equal((await b('POST','/api/shop',{...receipt,amount:10})).status,400);
+  assert.equal((await b('POST','/api/shop',receipt)).status,200);
+  assert.equal((await b('GET','/api/shop')).json.limit,2);
+  assert.equal((await sg('GET','/api/shop')).json.orders.length,0);
+  const purchase=(await admin('GET','/api/admin/shop')).json.orders[0];
+  const approval={id:purchase.id,approve:true};
+  assert.equal((await admin('POST','/api/admin/shop',approval)).status,200);
+  assert.equal((await admin('POST','/api/admin/shop',approval)).status,400);
+  assert.equal((await b('GET','/api/shop')).json.limit,3);
+  assert.equal((await team('agent.three')).json.user.tenantId,tm.json.user.tenantId);
   const member=client();
   assert.equal((await member('POST','/api/auth/login',{identifier:'agent.one',password:tm.json.tempPassword})).status,200);
   assert.equal((await member('POST','/api/auth/password',{next:'Advisor-strong-1405'})).status,200);

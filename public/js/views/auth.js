@@ -1,7 +1,7 @@
 import { versionBadge, h, icon, api, busy, errorToast, toast, wordmark } from '../core.js';
 import { route, go, state } from '../app.js';
 
-const homeFor = (u) => (u.mustChange ? '/password' : u.staff && !u.tenantId ? '/admin' : '/');
+const homeFor = (u) => (u.mustChange ? '/password' : u.staff && !u.tenantId ? '/admin' : u.profile==='builder'?'/build':u.role==='owner'&&!u.staff?'/office':'/');
 
 async function afterAuth() {
   const me = await api('GET', '/api/auth/me');
@@ -12,11 +12,11 @@ async function afterAuth() {
   go(homeFor(me.user));
 }
 
-function authShell(formCard, below) {
+function authShell(formCard, below,portal) {
   return h('div', { class: 'auth sunset' },
     h('section', { class: 'auth-art' },
-      h('h2', null, 'از ساخت تا فروش'),
-      h('p', null, 'پروژه‌ها، فایل‌ها و تیم‌تان را یک‌جا مدیریت کنید.')),
+      h('h2', null,portal==='builder'?'دفتر ساخت‌وساز':portal==='agency'?'دفتر معاملات املاک':'از ساخت تا فروش'),
+      h('p', null, portal==='builder'?'هزینه‌ها، چک‌ها و نیاز هر پروژه را کنار هم ببینید.':'فایل‌های دفتر را به مشاورها بسپارید و نتیجهٔ تماس‌ها را ببینید.')),
     h('section', { class: 'auth-form' },
       h('div',{class:'pn-brand'}, h('span',{class:'towers','aria-hidden':'true'},h('i'),h('i'),h('i')), 'پلاک‌نگار'),
       h('p',{class:'center muted small'},'دفتر هوشمند املاک و ساخت‌وساز ',versionBadge()),
@@ -24,7 +24,14 @@ function authShell(formCard, below) {
       ...below));
 }
 
-route('/login', () => {
+for(const portal of ['agency','builder'])route(portal==='builder'?'/login/builder':'/login', async () => {
+  const builder=portal==='builder';
+  const branded=location.hostname.endsWith('.pelaknegar.ir')&&location.hostname!=='www.pelaknegar.ir';
+  if(branded&&builder)return h('a',{href:'#/login'},'ورود به آژانس');
+  let brand;
+  if(branded){
+    try{brand=(await api('GET','/api/brand')).name}catch{return h('p',{class:'card pad'},'این آدرس فعال نیست.')}
+  }
   if (state.user) {
     setTimeout(() => go(homeFor(state.user), { replace: true }));
     return h('div');
@@ -43,7 +50,7 @@ route('/login', () => {
         err.hidden = true;
         busy(btn, true, 'در حال ورود...');
         try {
-          await api('POST', '/api/auth/login', { identifier: idInput.value, password: pwInput.value });
+          await api('POST', '/api/auth/login', { identifier: idInput.value, portal,password: pwInput.value });
           await afterAuth();
         } catch (ex) {
           err.textContent = ex.message;
@@ -58,8 +65,12 @@ route('/login', () => {
   err,
   btn);
 
-  return authShell(h('div', { class: 'card pad' }, form), [
-    h('div', { class: 'auth-switch' }, 'حساب ندارید؟', h('button', { on: { click: () => go('/signup') } }, 'ثبت‌نام رایگان')),
+  return authShell(h('div',{class:'card pad stack portal '+portal},
+    !branded&&h('div',{class:'portal-tabs'},h('a',{href:'#/login',class:builder?'':'chosen'},'آژانس و مشاور'),
+      h('a',{href:'#/login/builder',class:builder?'chosen':''},'سازنده')),
+    h('strong',null,brand|| (builder?'ورود به دفتر سازنده':'ورود به دفتر املاک')),
+    h('small',null,builder?'پروژه‌ها، هزینه‌ها و برنامه خرید':'فایل‌ها، مشتریان و پیگیری معاملات'),form), branded?[]:[
+    h('div', { class: 'auth-switch' }, 'حساب ندارید؟', h('button', { on: { click: () => go('/signup?portal='+portal) } }, 'ثبت‌نام رایگان')),
     h('div',{class:'divider'},'دمو بدون ثبت‌نام'),
     h('div',{class:'trial-buttons'},
       h('a',{href:'#/demo/office'},icon('users'),'مدیریت آژانس'),
@@ -67,10 +78,12 @@ route('/login', () => {
     h('details',{class:'small muted bot-guide'},h('summary',null,'ورود با بله یا تلگرام'), 'در ربات متصل به حساب خود «ورود» را بفرستید تا لینک ورود بگیرید.'),
     h('div', { class: 'divider' }, 'خریدار ملک هستید؟'),
     h('button', { class: 'btn ghost block', on: { click: () => go('/inspect') } }, icon('shield'), 'درخواست بازدید فنی قبل از خرید'),
-  ]);
+  ],portal);
 }, { public: true });
 
-route('/signup', () => {
+route('/signup', ({query}) => {
+  const builder=query.get('portal')==='builder';
+  const loginPage=builder?'/login/builder':'/login';
   if (state.user) {
     setTimeout(() => go(homeFor(state.user), { replace: true }));
     return h('div');
@@ -82,6 +95,8 @@ route('/signup', () => {
     h('option',{value:'agency'},'مدیر آژانس'),
     h('option',{value:'builder'},'سازنده'));
 
+  if(builder)profile.value='builder';
+  for(const opt of [...profile.options])if(opt.value&&builder!==(opt.value==='builder'))opt.remove();
   const f = {
     agency: h('input', { class: 'input', name: 'organization', autocomplete: 'organization', placeholder: 'مثلاً املاک آرین', required: true, maxlength: 80 }),
     name: h('input', { class: 'input', name: 'name', autocomplete: 'name', placeholder: 'نام و نام خانوادگی مدیر', required: true, maxlength: 80 }),
@@ -115,7 +130,7 @@ route('/signup', () => {
           });
           form.replaceChildren(h('strong',null,'درخواست ثبت شد'),
             h('p',null,'پس از تأیید مدیرکل با همین نام کاربری و رمز وارد شوید.'),
-            h('button',{type:'button',class:'btn primary',on:{click:()=>go('/login')}},'بازگشت به ورود'));
+            h('button',{type:'button',class:'btn primary',on:{click:()=>go(loginPage)}},'بازگشت به ورود'));
         } catch (ex) {
           err.textContent = ex.message;
           err.hidden = false;
@@ -125,6 +140,7 @@ route('/signup', () => {
     },
   },
   h('label',{class:'field'},'نقش شما',profile),fields);
+  profile.onchange();
   fields.append(org,
   h('div', { class: 'field' }, h('label', null, 'نام و نام خانوادگی'), f.name),
   h('div', { class: 'grid2' },
@@ -138,7 +154,7 @@ route('/signup', () => {
   h('p', { class: 'tiny muted center', style: { margin: '0' } }, 'فعال‌سازی حساب به تأیید مدیرکل نیاز دارد.'));
 
   return authShell(h('div', { class: 'card pad' }, h('h1', { style: { margin: '0 0 14px', fontSize: '18px', textAlign: 'start' } }, 'عضویت در پلاک‌نگار'), form), [
-    h('div', { class: 'auth-switch' }, 'قبلاً ثبت‌نام کرده‌اید؟', h('button', { on: { click: () => go('/login') } }, 'ورود')),
+    h('div', { class: 'auth-switch' }, 'قبلاً ثبت‌نام کرده‌اید؟', h('button', { on: { click: () => go(loginPage) } }, 'ورود')),
   ]);
 }, { public: true });
 

@@ -12,7 +12,7 @@ function describe(it) {
   return [DEAL[d.deal], TYPE_SHORT[d.type], d.neighborhood, d.area && fa(d.area) + ' متر', d.rooms != null && fa(d.rooms) + ' خواب', price, d.ownerPhone && fa(d.ownerPhone)].filter(Boolean).join('، ');
 }
 
-function fileToBase64(blob) {
+export function fileToBase64(blob) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(',')[1]);
@@ -21,7 +21,7 @@ function fileToBase64(blob) {
   });
 }
 
-async function downscale(file, max = 1800) {
+export async function downscale(file, max = 1800) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => {
@@ -64,6 +64,20 @@ export function openCapture(initial = 'text') {
     cleanup = () => { closed = true; stopRec(); };
 
     const showResults = (res) => {
+      if(res.transcript){
+        const review=h('textarea',{class:'input',rows:6,value:res.transcript});
+        const next=h('button',{class:'btn primary'},'بررسی مشخصات');
+        next.onclick=async()=>{
+          if(!review.value.trim())return review.focus();
+          busy(next,true);
+          try{
+            const r=await api('POST','/api/capture/text',{text:review.value,local:true});
+            showResults({...r,transcript:''});
+          }catch(e){errorToast(e);busy(next,false)}
+        };
+        clear(body,h('div',{class:'stack'},'متن تشخیص داده‌شده · شماره‌ها و مبالغ را پیش از ثبت اصلاح کنید.',review,next));
+        return;
+      }
       const items = res.items.map((it) => ({ ...it, on: true }));
       if (!items.length) {
         clear(body, h('div', { class: 'alert warn' }, icon('alert'), h('div', { class: 'small' }, 'چیزی برای ثبت پیدا نشد. مشخصات را واضح‌تر بنویسید یا بگویید (محله، متراژ، قیمت...).')),
@@ -127,15 +141,13 @@ export function openCapture(initial = 'text') {
           h('div', { class: 'tiny muted' }, 'نکته: با دکمه میکروفون کیبورد گوشی هم می‌توانید متن را دیکته کنید.'), btn,
           h('div', { class: 'row' }, h('button', { class: 'btn ghost grow sm', on: { click: () => { close(); go('/files/new'); } } }, 'فرم کامل فایل'), h('button', { class: 'btn ghost grow sm', on: { click: () => { close(); go('/clients/new'); } } }, 'فرم کامل مشتری'))));
         setTimeout(() => ta.focus(), 100);
-      } else if (!state.ai) {
-        clear(body, h('div', { class: 'alert info' }, icon('info'), h('div', { class: 'small' }, 'تبدیل صدا و عکس به فایل به هوش مصنوعی نیاز دارد که هنوز روی این نصب فعال نشده. فعلاً از حالت متن استفاده کنید.')));
       } else if (mode === 'voice') {
         if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) {
           clear(body, h('div', { class: 'alert warn' }, icon('alert'), h('div', { class: 'small' }, 'مرورگر شما ضبط صدا را پشتیبانی نمی‌کند. پیام صوتی را در ربات بله یا تلگرام بفرستید.')));
           return;
         }
         const timer = h('div', { class: 'timer' }, '۰:۰۰');
-        const hint = h('div', { class: 'small muted center' }, 'دکمه را بزنید و مشخصات فایل یا مشتری را بگویید. حداکثر ۳ دقیقه.');
+        const hint = h('div', { class: 'small muted center' }, 'دکمه را بزنید و مشخصات فایل یا مشتری را بگویید. حداکثر ۶۰ ثانیه.');
         const btn = h('button', { class: 'rec-btn', 'aria-label': 'شروع ضبط' }, icon('mic'));
         btn.addEventListener('click', async () => {
           if (recorder && recorder.state === 'recording') return stopRec();
@@ -164,21 +176,21 @@ export function openCapture(initial = 'text') {
           timerId = setInterval(() => {
             const s = Math.floor((Date.now() - start) / 1000);
             timer.textContent = fa(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
-            if (s >= 180) stopRec();
+            if (s >= 59) stopRec();
           }, 250);
         });
         clear(body, h('div', { class: 'recorder' }, btn, timer, hint));
       } else {
-        const input = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
+        const input = h('input', { type: 'file', accept: 'image/*', hidden: true });
         const zone = h('button', { class: 'dropzone', style: { width: '100%' }, on: { click: () => input.click() } }, icon('camera'),
           h('div', { class: 'strong', style: { color: 'var(--text)', marginTop: '6px' } }, 'عکس گرفتن یا انتخاب از گالری'),
-          h('div', { class: 'small' }, 'یک صفحه از دفتر فایل‌ها را صاف و با نور کافی عکس بگیرید.'));
+          h('div', { class: 'small' }, 'متن چاپی و واضح بهترین نتیجه را دارد. دست‌خط ممکن است درست خوانده نشود.'));
         input.addEventListener('change', async () => {
           const file = input.files?.[0];
           if (!file) return;
           try {
             const { blob, preview } = await downscale(file);
-            clear(body, h('img', { class: 'preview-img', src: preview, alt: 'پیش‌نمایش' }), h('div', { class: 'loading-block' }, h('div', { class: 'spinner' }), 'در حال خواندن دست‌خط... (تا یک دقیقه)'));
+            clear(body, h('img', { class: 'preview-img', src: preview, alt: 'پیش‌نمایش' }), h('div', { class: 'loading-block' }, h('div', { class: 'spinner' }), 'در حال خواندن متن... (تا یک دقیقه)'));
             showResults(await api('POST', '/api/capture/image', { data: await fileToBase64(blob), mime: 'image/jpeg' }));
           } catch (e) {
             errorToast(e);

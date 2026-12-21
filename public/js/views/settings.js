@@ -1,3 +1,4 @@
+import {storePanel} from '../shop.js';
 import { versionBadge, h, icon, api, fa, toast, errorToast, sheet, busy, confirmDialog, copyText, initials } from '../core.js';
 import { route, layout, state, go, loadLedger, invalidate, render } from '../app.js';
 import { ROLE, STAFF } from '../labels.js';
@@ -14,7 +15,7 @@ export function secretSheet(title, login, pw, note) {
 
 route('/settings', async () => {
   const u = state.user;
-  const L = u.tenantId ? await loadLedger() : null;
+  const L = u.tenantId && u.profile!=='builder' ? await loadLedger() : null;
   const me = await api('GET', '/api/auth/me');
   state.bots = me.bots;
   Object.assign(state.user, me.user);
@@ -40,7 +41,7 @@ route('/settings', async () => {
 
     h('div', { class: 'section' }, h('h2', null, 'اتصال ربات بله و تلگرام')),
     h('div', { class: 'list' }, botRow('bale', 'ربات بله', u.bale), botRow('telegram', 'ربات تلگرام', u.telegram)),
-    h('div', { class: 'small muted', style: { padding: '0 4px' } }, 'بعد از اتصال، هر متن، پیام صوتی یا عکس صفحه دفتر را به ربات بفرستید تا به فایل تبدیل شود. با نوشتن «ورود» هم لینک ورود به اپ می‌گیرید.'),
+    h('div', { class: 'small muted', style: { padding: '0 4px' } }, u.profile==='builder'?'ویس یا عکس را برای تبدیل به متن بفرستید. برای دریافت لینک پروژه‌ها «ورود» را بفرستید.':'بعد از اتصال، هر متن، پیام صوتی یا عکس صفحه دفتر را به ربات بفرستید تا به فایل تبدیل شود. با نوشتن «ورود» هم لینک ورود به اپ می‌گیرید.'),
 
     !pwaInstalled ? [
       h('div', { class: 'section' }, h('h2', null, 'نصب اپ روی گوشی')),
@@ -50,7 +51,7 @@ route('/settings', async () => {
           : h('div', { class: 'small text-2' }, 'اندروید (کروم): منوی سه‌نقطه ← «افزودن به صفحه اصلی» یا «نصب برنامه».', h('br'), 'آیفون (سافاری): دکمه اشتراک‌گذاری ← ', h('span', { class: 'ltr' }, 'Add to Home Screen'))),
     ] : null,
 
-    L && u.profile!=='builder' && (u.role === 'owner' || u.staff) ? teamSection(L) : null,
+    L && u.profile!=='builder' && (u.role === 'owner' || u.staff) ? [await storePanel(),teamSection(L)] : null,
 
     h('div', { class: 'section' }, h('h2', null, 'امنیت حساب')),
     h('div', { class: 'list' },

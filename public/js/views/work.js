@@ -1,5 +1,6 @@
 import { h,api,fa,errorToast,toast } from '../core.js';
 import { route,layout,loadLedger,invalidate,render,go } from '../app.js';
+import {fileToBase64,downscale} from './capture.js';
 import {office} from './office.js';
 import {finance} from './finance.js';
 import {forecast} from '../flow.js';
@@ -112,6 +113,20 @@ function needsPanel(p,save){
       ()=>save({action:'need',material:val(name),unit:val(unit),quantity:num(qty),bought:num(bought),deadline:val(deadline)}));
   }
   const text=h('textarea',{class:'input',placeholder:'نوع اسکلت، مرحله کار، متره، مصالح مورد نیاز و خریدهای قبلی…',required:true});
+  const media=h('input',{type:'file',accept:'audio/*,image/*',class:'input'});
+  const progress=h('small');
+  media.onchange=async()=>{
+    const file=media.files[0];if(!file)return;
+    const image=file.type.startsWith('image/');
+    progress.textContent='در حال خواندن…';media.disabled=true;
+    try{
+      const data=image?(await downscale(file)).blob:file;
+      if(data.size>3000000)throw Error('فایل باید کمتر از ۳ مگابایت باشد');
+      const r=await api('POST','/api/capture/'+(image?'image':'voice'),{data:await fileToBase64(data),mime:data.type});
+      text.value+=(text.value?'\n':'')+r.transcript;
+      progress.textContent='متن را قبل از استفاده بررسی کنید.';
+    }catch(e){errorToast(e);progress.textContent=''}finally{media.disabled=false}
+  };
   const extract=form('تحلیل شرح پروژه با هوش مصنوعی',[text],async()=>{
     const r=await api('POST','/api/materials',{project:p.id,text:text.value});
     draft.replaceChildren(...r.questions.map(q=>h('p',null,q)),...r.items.map(editor));
@@ -119,6 +134,7 @@ function needsPanel(p,save){
   });
   const voice=window.SpeechRecognition||window.webkitSpeechRecognition;
   return card('برنامه مصالح','پیش‌نویس را با متره مهندس کنترل کنید. هر قلم را جدا تأیید کنید.',
+    !demo&&h('label',{class:'stack'},'تبدیل عکس یا صدای فارسی به متن · تا ۶۰ ثانیه',media,progress),
     voice&&!demo?button('گفتار فارسی با سرویس مرورگر',()=>{
       const rec=new voice(); rec.lang='fa-IR';
       rec.onresult=e=>{text.value+=' '+e.results[0][0].transcript};
