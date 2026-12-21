@@ -10,7 +10,7 @@ process.env.MASTER_KEY ||= Buffer.alloc(32, 7).toString('base64');
 process.env.APP_URL ||= 'http://localhost:' + (process.env.PORT || 3000);
 const { default: handler } = await import('../api/index.js');
 
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const types = { '.jpg':'image/jpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.json': 'application/json' };
 http.createServer((req, res) => {
   if (req.url.startsWith('/api/')) return handler(req, res);
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);

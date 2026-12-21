@@ -46,3 +46,35 @@ test('reserve outgoing cheques and limit early purchase by storage and carry',()
   assert.equal(plan(0,2).benefit,60);
   assert.equal(plan(25,2).qty,0);
 });
+
+test('editing keeps the ledger identity and locks settled entries',()=>{
+  const projects=[];
+  const project=change(projects,{action:'create',area:250,name:'برج',city:'کرج'});
+  const data={project,action:'entry',date:'2026-01-01',party:'الف',category:'بتن',total:500,check:300,serial:'123',due:'2026-02-01'};
+  change(projects,data);
+  const entries=projects[0].entries;
+  const entry=entries[0].id;
+  const edit={...data,entry,action:'edit',total:650};
+  change(projects,edit);
+  assert.equal(entries.length,1);
+  assert.equal(entries[0].id,entry);
+  assert.equal(flows(entries,'cash').balance,-350);
+  assert.throws(()=>change(projects,{...edit,total:250}));
+  change(projects,{project,action:'clear',entry});
+  assert.throws(()=>change(projects,edit));
+  assert.equal(flows(entries,'cash').balance,-650);
+});
+
+import {recipients} from '../public/js/views/finance.js';
+test('each category splits into matching vendor totals, including partial cheques',()=>{
+  const data=[{category:'capital',total:400,check:0,income:true},
+    {party:'A',category:'steel',total:200,check:150},
+    {party:'B',category:'steel',total:50,check:0},
+    {party:'A',category:'steel',total:20,check:0}];
+  const {rows}=flows(data,'cash');
+  assert.deepEqual(recipients(rows[1][0]).map(r=>r.value),[70,50]);
+  for(const mode of ['cash','due','all']){
+    const {rows,total}=flows(data,mode);
+    assert.equal(rows[1].flatMap(recipients).reduce((s,r)=>s+r.value,0),total);
+  }
+});

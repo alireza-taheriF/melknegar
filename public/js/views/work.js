@@ -1,6 +1,7 @@
 import { h,api,fa,errorToast,toast } from '../core.js';
 import { route,layout,loadLedger,invalidate,render,go } from '../app.js';
-import {flows} from '../flow.js';
+import {office} from './office.js';
+import {finance} from './finance.js';
 import {forecast} from '../flow.js';
 import {purchasePlan} from '../flow.js';
 import { createDemo } from '../demo.js';
@@ -13,39 +14,11 @@ const select = (...options)=>h('select',{class:'input',style:{width:'100%',paddi
 const time = at=>new Date(at).toLocaleString('fa-IR');
 
 function workspace({route,layout,api,go,demo=false}){
-  let selected='';
+
 route('/office',async()=>{
   const L=demo?await api('GET','/api/ledger'):await loadLedger(true);
   const {visits}=await api('GET','/api/visits');
-  const files=select(option('','همه فایل‌ها'),...L.properties.map(p=>option(p.id,fa(p.no)+' • '+(p.neighborhood||''))));
-  const staff=select(...L.team.filter(x=>x.active).map(x=>option(x.id,x.name)));
-  const exclusive=h('input',{type:'checkbox'});
-  const controls=stack(staff,h('label',null,exclusive,' فقط مشاور مسئول و مدیر'),button('ثبت واگذاری',async()=>{
-    try {
-      await api('POST','/api/assign',{propertyId:files.value,agentId:staff.value,exclusive:exclusive.checked});
-      invalidate(); toast('واگذاری ثبت شد'); render();
-    } catch(e){errorToast(e)}
-  }));
-  const report=stack();
-  function refresh(){
-    const file=L.properties.find(p=>p.id===files.value);
-    controls.style.display=file?'grid':'none';
-    if(file){ staff.value=file.agentId; exclusive.checked=!!file.exclusive; }
-    report.replaceChildren(...L.team.map(person=>{
-      const rows=visits.filter(v=>v.by===person.id && (!file||v.propertyId===file.id));
-      return card(person.name,h('details',null,
-        h('summary',null,fa(rows.length)+' مشاهده • '+fa(rows.reduce((a,v)=>a+v.calls.length,0))+' اقدام به تماس'),
-        rows.map(v=>h('p',null,'فایل '+fa(v.no)+' • '+time(v.at),
-          v.calls.map(c=>h('div',{class:'muted'},c.name+' • '+time(c.at)))))));
-    }));
-  }
-  if(demo)files.value=selected;
-  files.onchange=()=>{selected=files.value;refresh()};
-  refresh();
-  return layout({title:'مدیریت آژانس',backTo:'/',content:stack(
-    demo?h('p',null,'یک فایل انتخاب کنید تا مسئول آن را تغییر دهید. برای دیدن تماس‌ها روی آمار هر مشاور بزنید.'):await inboxPanel(),
-    card('انتخاب و واگذاری فایل',files,controls),
-    h('small',null,'آخرین ۲۰۰۰ مشاهده صفحه جزئیات در دفتر • کلیک تماس به معنی برقراری تماس نیست.'),report)});
+  return layout({title:'مدیریت آژانس',backTo:'/',content:office(L,visits,api,demo,invalidate,demo?null:await inboxPanel())});
 });
 
 const field=(label,type='text',value='',optional=false)=>h('label',{class:'stack'},label,
@@ -81,64 +54,39 @@ route('/build/:id',async({params})=>{
   const market=await api("GET","/api/market");
   p.history=[...p.prices,...market.rows.filter(q=>q.city===p.city)].sort((a,b)=>b.date.localeCompare(a.date));
   const save=async b=>{await post({...b,project:p.id});toast('ثبت شد');render()};
-  const kind=select(option('out','هزینه'),option('in','دریافت'));
-  const category=field('گروه هزینه یا منبع دریافت'),party=field('طرف حساب'),total=field('کل مبلغ به تومان','number'),
-    dateField=field('تاریخ سند','date',today()),check=field('مبلغ چک از کل • مابقی نقدی','number',0),
-    due=field('سررسید چک','date','',true),serial=field('شماره چک','text','',true),note=field('شرح','text','',true);
-  const open=p.entries.filter(e=>e.check&&!e.cleared).sort((a,b)=>a.due.localeCompare(b.due));
-  return layout({title:p.name,backTo:'/build',content:stack(
-    sankey(p),
-    marketPanel(p,market,save),
-    needsPanel(p,save),
-    !demo && partners(p,save),
-    card(p.city+' • '+fa(p.area)+' متر مربع','هزینه کل '+cash(p.entries.reduce((s,e)=>s+(e.income?0:e.total),0))),
-    card('چک‌های باز • '+fa(open.length),open.map(e=>stack(
-      (e.due<=today()?'🔴 ':'')+calendar(e.due)+' • '+e.party+' • '+e.serial+' • '+(e.income?'دریافتی ':'پرداختی ')+cash(e.check),
-      button('ثبت وصول',async()=>{if(confirm('چک وصول شده؟'))try{await save({action:'clear',entry:e.id})}catch(err){errorToast(err)}})))),
-    card('ثبت سند',form('ثبت',[kind,dateField,category,party,total,check,serial,due,note],()=>save({
-      action:'entry',income:kind.value==='in',category:val(category),party:val(party),date:val(dateField),
+  function documentForm(e={}){
+    const kind=select(option('out','هزینه'),option('in','دریافت'));
+    kind.value=e.income?'in':'out';
+    const category=field('سرفصل','text',e.category),party=field('طرف حساب','text',e.party),
+      total=field('کل مبلغ به تومان','number',e.total),dateField=field('تاریخ سند','date',e.date||today()),
+      check=field('سهم چک از کل مبلغ','number',e.check||0),due=field('سررسید چک','date',e.due||'',true),
+      serial=field('شماره چک','text',e.serial||'',true),note=field('شرح','text',e.note||'',true);
+    return form(e.id?'ذخیره اصلاحات':'ثبت سند',[kind,dateField,category,party,total,check,serial,due,note],()=>save({
+      action:e.id?'edit':'entry',entry:e.id,income:kind.value==='in',category:val(category),party:val(party),date:val(dateField),
       total:num(total),check:num(check),due:val(due),serial:val(serial),note:val(note)
-    }))),
-    card('دفتر تراکنش‌ها',p.entries.map(e=>h('p',null,calendar(e.date)+' • '+e.category+' • '+e.party+' • '+(e.income?'دریافت ':'هزینه ')+cash(e.total)+' '+e.note,
-      e.check?h('small',null,' • چک '+e.serial+(e.cleared?' وصول شده':' باز')):null))))});
-});
-
-function sankey(p){
-  const mode=select(option('cash','گردش نقدی'),option('due','چک‌های باز'),option('all','کل اسناد'));
-  const box=stack();
-  function draw(){
-    const {rows,total,balance}=flows(p.entries,mode.value);
-    if(!total) return box.replaceChildren('هنوز سندی در این بخش نیست.');
-    const height=180+32*Math.max(...rows.map(r=>r.length));
-    const svg=h('svg',{viewBox:'0 0 400 '+height,width:'100%',role:'img','aria-label':'ورودی از راست و خروجی به چپ'});
-    const details=stack();
-    const node=(type,props,...children)=>h(type,{svg:true,...props},...children);
-    rows.forEach((side,i)=>{
-      let sum=0;
-      side.forEach(({label,value,items},j)=>{
-        const w=180*value/total;
-        const center=(height-180)/2+sum+w/2;
-        const y=16+sum+w/2+j*32;
-        sum+=w;
-        const x=i?110:290;
-        const color=items.length?(i?'#d57b39':'#169885'):'#9185be';
-        const path=node('path',{d:'M200 '+center+' C200 '+center+' '+x+' '+y+' '+x+' '+y,fill:'none',stroke:color,'stroke-opacity':0.65,'stroke-width':w});
-        const group=node('g',{role:'button',tabindex:'0',cursor:'pointer'});
-        group.append(path,node('text',{x:i?55:345,y,'text-anchor':'middle',fill:'currentColor','font-size':12},label.slice(0,14)),
-          node('text',{x:i?55:345,y:y+15,'text-anchor':'middle',fill:'currentColor','font-size':10},value.toLocaleString('fa-IR')));
-        const show=()=>details.replaceChildren(h('strong',null,label+' • '+cash(value)),...items.map(r=>h('div',null,r.party+' • '+cash(r.n))));
-        group.onclick=show;
-        group.onkeydown=e=>{if(e.key==='Enter')show()};
-        svg.append(group);
-      });
-    });
-    box.replaceChildren('مانده '+cash(balance),svg,'برای جزئیات روی مسیر بزنید.',details);
+    }));
   }
-  mode.onchange=draw;
-  draw();
-  const costs=p.entries.reduce((n,e)=>n+(e.income?0:e.total),0);
-  return card('جریان پول • تومان',mode,box,'هزینه هر متر '+cash(Math.round(costs/p.area)));
-}
+  const open=p.entries.filter(e=>e.check&&!e.cleared).sort((a,b)=>a.due.localeCompare(b.due));
+  const records=card('دفتر تراکنش‌ها',p.entries.map(e=>{
+    const row=h('details',null,h('summary',null,calendar(e.date)+' · '+e.category+' · '+e.party+' · '+(e.income?'دریافت ':'هزینه ')+cash(e.total)),
+      h('p',null,e.note||'',e.check?' · چک '+e.serial+' · '+cash(e.check)+(e.cleared?' وصول شده':' باز'):''));
+    if(!e.cleared)row.ontoggle=()=>{if(row.open&&!row.querySelector('form'))row.append(documentForm(e))};
+    return row;
+  }));
+  const checks=card('چک‌های باز · '+fa(open.length),open.map(e=>h('div',{class:'work-row'},
+    (e.due<=today()?'موعد پرداخت · ':'')+calendar(e.due)+' · '+e.party+' · '+e.serial+' · '+(e.income?'دریافتی ':'پرداختی ')+cash(e.check),
+    button('ثبت وصول',async()=>{if(confirm('چک وصول شده؟'))try{await save({action:'clear',entry:e.id})}catch(err){errorToast(err)}}))));
+  const tabs=h('div',{class:'work-tools'}),body=stack();
+  const sections=[['امور مالی',[finance(p),checks,records]],['ثبت سند',[card('سند جدید',documentForm())]],
+    ['مصالح و بازار',[marketPanel(p,market,save),needsPanel(p,save)]]];
+  if(!demo)sections.push(['همکاری',[partners(p,save)]]);
+  function display(i){
+    tabs.replaceChildren(...sections.map(([label],j)=>h('button',{class:'btn'+(j===i?' primary':''),on:{click:()=>display(j)}},label)));
+    body.replaceChildren(...sections[i][1]);
+  }
+  display(0);
+  return layout({title:p.name,backTo:'/build',content:h('div',{class:'workspace stack'},tabs,body)});
+});
 
 function marketPanel(p,market,save){
   const material=field('مصالح و مشخصات دقیق'),unit=field('واحد'),source=field('منبع یا فروشنده'),

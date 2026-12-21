@@ -8,7 +8,7 @@ export function flows(entries,mode){
     const side=sides[e.income?0:1];
     const row=side.get(e.category)||{label:e.category,value:0,items:[]};
     row.value+=n;
-    row.items.push({party:e.party,n});
+    row.items.push({party:e.party,n,entry:e});
     side.set(e.category,row);
     balance+=e.income?n:-n;
   }
