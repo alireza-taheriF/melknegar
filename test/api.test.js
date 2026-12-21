@@ -205,6 +205,11 @@ test('auth, ledger, capture, services, admin', async () => {
   const prices={action:'prices',card:'1111222233334444',holder:'نمونه',seat:50000,domain:200000};
   assert.equal((await b('POST','/api/admin/shop',prices)).status,403);
   assert.equal((await admin('POST','/api/admin/shop',prices)).status,200);
+  assert.equal((await admin('GET','/api/rates')).json.seat,0);
+  const {revision}=(await admin('GET','/api/admin/shop')).json.draft;
+  assert.equal((await admin('POST','/api/admin/shop',{action:'publish',revision:'wrong'})).status,400);
+  assert.equal((await admin('POST','/api/admin/shop',{action:'publish',revision})).status,200);
+  assert.equal((await b('GET','/api/rates')).json.card,undefined);
   const receipt={seats:1,receipt:'12345',amount:50000};
   assert.equal((await b('POST','/api/shop',{...receipt,amount:10})).status,400);
   assert.equal((await b('POST','/api/shop',receipt)).status,200);

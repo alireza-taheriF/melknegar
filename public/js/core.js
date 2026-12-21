@@ -283,5 +283,5 @@ export function wordmark({class:cls='',style}={}) {
 }
 
 export function versionBadge() {
-  return h('span', { class: 'version-badge', dir: 'ltr', title: 'نسخهٔ پلاک‌نگار' }, 'v1.7');
+  return h('span', { class: 'version-badge', dir: 'ltr', title: 'نسخهٔ پلاک‌نگار' }, 'v1.8');
 }

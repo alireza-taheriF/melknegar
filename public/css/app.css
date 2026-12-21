@@ -750,3 +750,4 @@ button.card:hover { background: var(--surface-2); }
 @media(max-width:850px){.intro header .frame nav{display:none}.intro .frame .pair{gap:10px}.intro header .frame .seal{gap:6px}.intro header .frame .pair{flex-wrap:nowrap;white-space:nowrap}}
 .sitepic{position:relative}.sitepic b{position:absolute;bottom:15px;left:15px;background:#0009;padding:5px 12px;color:white}
 .workspace .work-tools a.btn{min-height:37px;font-size:13px;border-radius:8px;white-space:nowrap;display:inline-flex;width:auto}
+@media print{body:has(>#print-order)>:not(#print-order){display:none!important}}

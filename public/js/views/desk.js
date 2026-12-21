@@ -24,6 +24,7 @@ route('/welcome',()=>{
   const el=document.querySelector('#intro').content.firstElementChild.cloneNode(true);
   for(const btn of el.querySelectorAll('[data-section]'))btn.onclick=()=> (el.querySelector('#'+btn.dataset.section)||el).scrollIntoView({behavior:'smooth'});
   el.querySelector('footer span').append(versionBadge());
+  Promise.all([api('GET','/api/rates'),import('../shop.js')]).then(([p,{names}])=>{for(const k of Object.keys(names))if(p[k])el.querySelector('#rates').append(h('p',null,names[k]+' · '+money(p[k]))) }).catch(()=>{});
   const slider=el.querySelector('input'),nodes=el.querySelectorAll('.calc b'),bars=el.querySelectorAll('.funds i');
   slider.oninput=()=>{
     const n=Number(slider.value);
